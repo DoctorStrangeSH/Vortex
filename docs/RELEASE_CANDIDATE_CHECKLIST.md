@@ -67,6 +67,17 @@
 
 > Эти результаты подтверждают CI и публикационный workflow на указанном commit. Они не подтверждают фактическую визуальную проверку опубликованного сайта на устройствах владельца и не закрывают RC-P07–P14 или staging/security gates RC-S01–S09.
 
+## A.6. Offline Queue browser-test scope clarification (30.11.2026)
+
+The automated browser test `tests/browser/offline-queue.smoke.mjs` uses real Chromium offline emulation, two browser pages, durable browser storage and the production `OfflineService` implementation. However, its fixture `tests/browser/offline-queue.jsx` overrides `service.executeAction` with a localStorage-backed fake remote-message store that models create-if-absent behavior. It does **not** call Firebase Auth, Firestore, or the production message service.
+
+| ID | Проверка | Результат | Граница доказательства |
+| --- | --- | --- | --- |
+| AUTO-23 | Offline Queue persistence, reconnect, account ownership, retry and duplicate protection in Chromium fixture | **PASS · AUTOMATED** | [Quality CI #46437252541](https://github.com/DoctorStrangeSH/Vortex/actions/runs/46437252541); real browser offline emulation, but mocked remote delivery |
+| RC-P07 | Actual Firebase delivery after reconnect between two independent authenticated accounts | **NOT TESTED** | Requires owner-run manual Production smoke or approved Firebase staging integration test; do not infer PASS from AUTO-23 |
+
+**Acceptance boundary:** AUTO-23 verifies client queue behavior and the test model's idempotent sink. It does not prove Firestore transaction behavior, Firebase Auth session continuity, Firestore Security Rules for the real message write, actual remote delivery, or server-side duplicate prevention. Keep RC-P07 open until a real Firebase-backed test is observed and recorded. Do not change production data or use a real work chat.
+
 ## B. Разрешённая ручная smoke-проверка на текущем Production
 
 **Граница безопасности:** только два добровольных тестовых аккаунта и специально созданные временные тестовые чаты; без чувствительных данных. Не выполнять нагрузочные тесты, миграции, чужие access-denial проверки, mass deletion, изменение Firebase Rules/тарифа/Storage. Для security-negative, destructive и migration test используйте Firebase Emulator/отдельный staging.

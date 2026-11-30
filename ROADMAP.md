@@ -27,6 +27,7 @@
 | Выпуск 1.0 | Не начат | Явное принятие владельца, публикация и post-deploy smoke |
 
 ## Последние подтверждённые изменения
+- **Offline Queue test boundary clarified:** Chromium browser smoke uses real offline emulation and the production OfflineService, but its `executeAction` is a localStorage fake remote sink, not Firebase. AUTO-23 is automated client-queue PASS only; actual Firebase RC-P07 remains NOT TESTED until a Firebase-backed manual/staging run is recorded.
 - **Post-merge verification after PR #174:** Quality CI [#46436168318](https://github.com/DoctorStrangeSH/Vortex/actions/runs/46436168318) PASS and GitHub Pages build/deploy [#46436168275](https://github.com/DoctorStrangeSH/Vortex/actions/runs/46436168275) PASS on main SHA `94498daca1cacb907f4fcde2646d987f68b0ffc7`. These automated results do not close manual RC-P07–P14 or staging/security RC-S01–S09.
 - **PR #172:** исправлен focus trap: элементы с любым отрицательным `tabIndex` исключаются из последовательной навигации; unit regression PASS; Quality CI [#46432696778](https://github.com/DoctorStrangeSH/Vortex/actions/runs/46432696778) PASS; объединён в main.
 - **PR #173:** ReactionPicker возвращает фокус вызывающему элементу при закрытии/размонтировании; добавлен browser smoke через Vite fixture; Quality CI [#46433800994](https://github.com/DoctorStrangeSH/Vortex/actions/runs/46433800994) PASS; объединён в main (SHA `57708486`). Ручные RC-P11–P13 остаются NOT TESTED.
