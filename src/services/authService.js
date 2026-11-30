@@ -62,6 +62,9 @@ class AuthService {
         await updateProfile(result.user, { displayName });
         await userService.createUser({ uid: result.user.uid, email, displayName, username: normalizedUsername });
         clearRegistrationDraft(result.user.uid);
+        // Auth state callbacks may still be queued when the profile write completes.
+        // Publish the concrete authenticated user before notifying App to re-read the profile.
+        this.currentUser = result.user;
         this.notifyAuthChange();
     }
 
@@ -72,6 +75,8 @@ class AuthService {
         await updateProfile(user, { displayName });
         await userService.createUser({ uid: user.uid, email: user.email, displayName, username: normalizedUsername });
         clearRegistrationDraft(user.uid);
+        // Keep the explicit completion notification independent of Auth callback timing.
+        this.currentUser = user;
         this.notifyAuthChange();
     }
 
