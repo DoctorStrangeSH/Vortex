@@ -3,7 +3,7 @@
 > Краткая операционная сводка. Полные требования — в [PROJECT_SPEC.md](docs/PROJECT_SPEC.md), матрица проверки — в [RELEASE_CANDIDATE_CHECKLIST.md](docs/RELEASE_CANDIDATE_CHECKLIST.md), история — в [PROJECT_HISTORY.md](docs/PROJECT_HISTORY.md).
 
 **Версия:** 1.0  
-**Дата статуса:** 24.11.2026  
+**Дата статуса:** 30.11.2026  
 **Релиз:** Release Candidate ещё не принят — решение NO-GO до ручной приёмки.
 
 ## Принципы
@@ -22,11 +22,13 @@
 | Личная переписка | Автотесты PASS; базовая двухаккаунтная smoke-проверка RC-P01–P06 подтверждена владельцем | Offline/reconnect, multi-tab, account switching и оставшиеся RC/staging gates |
 | Offline Queue | **DONE** | 100 раундов / 200 сообщений; Playwright offline→online, duplicate retry, owner isolation, multi-tab, tab/browser restart, no-Web-Locks fallback. Browser sink is simulated; live Firebase delivery remains a manual/staging gate. |
 | Группы и каналы | Emulator coverage PASS; ручная проверка открыта | Роли, членство, публикации и выход на двух аккаунтах |
-| UI и доступность | Browser regression PASS; ручная проверка открыта | Телефон, desktop, клавиатура и screen reader |
+| UI и доступность | Dialog focus regression PASS; ручная проверка открыта | Телефон, desktop, клавиатура и screen reader |
 | Release Candidate | Не начат | Все P0 и включённые P1 критерии приняты |
 | Выпуск 1.0 | Не начат | Явное принятие владельца, публикация и post-deploy smoke |
 
 ## Последние подтверждённые изменения
+- **PR #172:** исправлен focus trap: элементы с любым отрицательным `tabIndex` исключаются из последовательной навигации; unit regression PASS; Quality CI [#46432696778](https://github.com/DoctorStrangeSH/Vortex/actions/runs/46432696778) PASS; объединён в main.
+- **PR #173:** ReactionPicker возвращает фокус вызывающему элементу при закрытии/размонтировании; добавлен browser smoke через Vite fixture; Quality CI [#46433800994](https://github.com/DoctorStrangeSH/Vortex/actions/runs/46433800994) PASS; объединён в main (SHA `57708486`). Ручные RC-P11–P13 остаются NOT TESTED.
 - **PR #164:** исправлена потеря сообщений между вкладками. Общий массив заменён независимыми durable records. PR объединён в main.
 - **PR #147:** добавлен Firestore Emulator regression на конкурентный повтор отправки с одинаковым стабильным message ID; тест проверяет одну запись и согласованный preview. Текущий `tests/firebaseRules.test.js` также покрывает гонку разных message ID и выбор последнего committed preview. Это Emulator/CI evidence, не live Production acceptance.
 - **CI #45181260085:** полный Quality workflow прошёл на PR head: 296 unit PASS, 57 intentional skips, 55 Rules PASS, 2 Auth PASS, browser/E2E/build PASS.
