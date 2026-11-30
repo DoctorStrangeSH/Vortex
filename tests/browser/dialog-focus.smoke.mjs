@@ -50,14 +50,31 @@ try {
         trapDialogTab(emptyTab, emptyDialog);
         const emptyDialogFallbackFocused = document.activeElement === emptyDialog && emptyTab.defaultPrevented;
 
-        return { reverseWrappedToLast, escapedFocusReturnedToFirst, emptyDialogFallbackFocused };
+        const opener = document.createElement('button');
+        opener.textContent = 'Открыть реакции';
+        document.body.append(opener);
+        opener.focus();
+        const pickerRoot = document.createElement('div');
+        document.body.append(pickerRoot);
+        window.mountReactionPicker(pickerRoot);
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const pickerReceivedFocus = pickerRoot.contains(document.activeElement);
+        window.unmountReactionPicker(pickerRoot);
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const focusRestoredAfterUnmount = document.activeElement === opener;
+        opener.remove();
+        pickerRoot.remove();
+
+        return { reverseWrappedToLast, escapedFocusReturnedToFirst, emptyDialogFallbackFocused, pickerReceivedFocus, focusRestoredAfterUnmount };
     });
 
     assert.deepEqual(result, {
         reverseWrappedToLast: true,
         escapedFocusReturnedToFirst: true,
-        emptyDialogFallbackFocused: true
-    }, 'focus trap must ignore display:none, visibility:hidden, hidden, inert, and aria-hidden targets');
+        emptyDialogFallbackFocused: true,
+        pickerReceivedFocus: true,
+        focusRestoredAfterUnmount: true
+    }, 'dialog and reaction picker focus behavior should remain accessible');
     assert.deepEqual(errors, [], 'dialog focus browser scenario should have no uncaught page errors');
     console.log('Dialog focus real-browser smoke test passed:', result);
 } finally {

@@ -10,13 +10,22 @@ export function ReactionPicker({ x, y, onReaction, onClose }) {
     useEffect(() => {
         previousFocusRef.current = document.activeElement;
         pickerRef.current?.querySelector('button:not([disabled])')?.focus();
+        return () => {
+            const previous = previousFocusRef.current;
+            const active = document.activeElement;
+            // Restore only when the picker still owns focus; don't steal focus
+            // from a different control or a dialog opened by the selection.
+            if (previous?.isConnected && (pickerRef.current?.contains(active) || active === document.body)) {
+                previous.focus?.();
+            }
+        };
     }, []);
 
     const handleKeyDown = event => {
         if (event.key === 'Escape') {
             event.preventDefault();
             const previous = previousFocusRef.current;
-            if (previous?.isConnected && (previous.matches?.('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])'))) previous.focus();
+            if (previous?.isConnected) previous.focus?.();
             onClose?.();
             return;
         }

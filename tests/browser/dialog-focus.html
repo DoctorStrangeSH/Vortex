@@ -19,5 +19,14 @@
       <button tabindex="-1" type="button">Не в Tab-порядке</button>
     </dialog>
   </main>
+  <script type="module">
+    import { h, render } from 'preact';
+    import { ReactionPicker } from '/src/components/Chat/ReactionPicker.jsx';
+
+    window.mountReactionPicker = (target) => {
+      render(h(ReactionPicker, { x: 20, y: 20, onReaction: () => {}, onClose: () => {} }), target);
+    };
+    window.unmountReactionPicker = (target) => render(null, target);
+  </script>
 </body>
 </html>
