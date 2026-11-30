@@ -58,6 +58,15 @@
 
 > AUTO-19/20 подтверждают автоматические проверки на PR. Они не закрывают ручные RC-P11–P13: мобильная приёмка, полная клавиатурная проверка и NVDA/VoiceOver остаются NOT TESTED до фактического прогона владельцем.
 
+## A.5. Post-merge verification after PR #174 (30.11.2026)
+
+| ID | Проверка | Результат | Доказательство |
+| --- | --- | --- | --- |
+| AUTO-21 | Quality workflow на main `94498daca1cacb907f4fcde2646d987f68b0ffc7` | **PASS** | [Quality CI #46436168318](https://github.com/DoctorStrangeSH/Vortex/actions/runs/46436168318): npm ci, unit, browser, Firebase Rules, Auth, Chat E2E и build — success |
+| AUTO-22 | GitHub Pages build и deploy на том же main SHA | **PASS** | [Pages workflow #46436168275](https://github.com/DoctorStrangeSH/Vortex/actions/runs/46436168275): build, upload artifact и deploy — success |
+
+> Эти результаты подтверждают CI и публикационный workflow на указанном commit. Они не подтверждают фактическую визуальную проверку опубликованного сайта на устройствах владельца и не закрывают RC-P07–P14 или staging/security gates RC-S01–S09.
+
 ## B. Разрешённая ручная smoke-проверка на текущем Production
 
 **Граница безопасности:** только два добровольных тестовых аккаунта и специально созданные временные тестовые чаты; без чувствительных данных. Не выполнять нагрузочные тесты, миграции, чужие access-denial проверки, mass deletion, изменение Firebase Rules/тарифа/Storage. Для security-negative, destructive и migration test используйте Firebase Emulator/отдельный staging.
@@ -241,7 +250,7 @@
 - [ ] Владелец явно принимает RC.
 - [ ] Только после принятия RC — тег v1.0.0 и post-deploy smoke.
 
-**Вердикт на 30.11.2026: NO-GO.** Базовая двухаккаунтная проверка RC-P01–P06 подтверждена владельцем; offline/reconnect, multi-tab, account switching, mobile/accessibility и staging/аудитные ворота остаются открытыми.
+**Вердикт на 30.11.2026: NO-GO.** CI и Pages после PR #174 — PASS; ручные RC-P07–P14 и staging/security gates RC-S01–S09 остаются открытыми. Базовая двухаккаунтная проверка RC-P01–P06 подтверждена владельцем; offline/reconnect, multi-tab, account switching, mobile/accessibility и staging/аудитные ворота остаются открытыми.
 
 ## E. Шаблон записи наблюдения
 
