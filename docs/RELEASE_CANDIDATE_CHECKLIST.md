@@ -1,6 +1,6 @@
 # Vortex 1.0 — Release Candidate Acceptance Checklist
 
-> **Статус:** RC NOT ACCEPTED · **Дата:** 24.11.2026  
+> **Статус:** RC NOT ACCEPTED · **Дата:** 30.11.2026  
 > Единственный scope: [PROJECT_SPEC.md](PROJECT_SPEC.md). Операционный статус: [ROADMAP.md](../ROADMAP.md). Этот чек-лист разделяет факты CI, ручную проверку и решения владельца. Никакой пункт не закрывается «по умолчанию».
 
 ## A. Автоматические доказательства — выполнено
@@ -48,6 +48,15 @@
 | AUTO-18 | Post-merge GitHub Pages build/deploy после PR #171 | **PASS** | [#45364704586](https://github.com/DoctorStrangeSH/Vortex/actions/runs/45364704586), main SHA `731d3500b0ecb6d39b1d16569517227ee9e66e35` |
 
 > **Ограничение AUTO-17:** Playwright использует browser offline emulation и тестовый idempotent sink в localStorage; это подтверждает клиентскую очередь, persistence, ownership и retry logic в browser fixture, но не реальную доставку через Firebase/Production. Поэтому RC-P07–P10 остаются NOT TESTED до ручного Production smoke, а RC-S04/RC-S05 — до отдельного контролируемого staging/Emulator acceptance.
+
+## A.4. Accessibility regression fixes merged on main (30.11.2026)
+
+| ID | Проверка | Результат | Доказательство |
+| --- | --- | --- | --- |
+| AUTO-19 | Dialog focus trap: исключение всех отрицательных tabindex из последовательной навигации | **PASS · MERGED** | [PR #172](https://github.com/DoctorStrangeSH/Vortex/pull/172), [Quality CI #46432696778](https://github.com/DoctorStrangeSH/Vortex/actions/runs/46432696778), squash в main SHA `0c45116f970595aabddc85252597a52f4d82d7ba` |
+| AUTO-20 | ReactionPicker: восстановление фокуса при размонтировании; browser smoke test через Vite fixture | **PASS · MERGED** | [PR #173](https://github.com/DoctorStrangeSH/Vortex/pull/173), [Quality CI #46433800994](https://github.com/DoctorStrangeSH/Vortex/actions/runs/46433800994), squash в main SHA `57708486f23a5780d320162da5e8030ea5c5c206` |
+
+> AUTO-19/20 подтверждают автоматические проверки на PR. Они не закрывают ручные RC-P11–P13: мобильная приёмка, полная клавиатурная проверка и NVDA/VoiceOver остаются NOT TESTED до фактического прогона владельцем.
 
 ## B. Разрешённая ручная smoke-проверка на текущем Production
 
@@ -232,7 +241,7 @@
 - [ ] Владелец явно принимает RC.
 - [ ] Только после принятия RC — тег v1.0.0 и post-deploy smoke.
 
-**Вердикт на 24.11.2026: NO-GO.** Базовая двухаккаунтная проверка RC-P01–P06 подтверждена владельцем; offline/reconnect, multi-tab, account switching, mobile/accessibility и staging/аудитные ворота остаются открытыми.
+**Вердикт на 30.11.2026: NO-GO.** Базовая двухаккаунтная проверка RC-P01–P06 подтверждена владельцем; offline/reconnect, multi-tab, account switching, mobile/accessibility и staging/аудитные ворота остаются открытыми.
 
 ## E. Шаблон записи наблюдения
 
