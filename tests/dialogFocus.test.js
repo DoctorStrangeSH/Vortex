@@ -177,3 +177,14 @@ test('native controls with tabindex=-1 are excluded from dialog focus order', ()
     assert.equal(eventState.prevented, true);
     assert.equal(state.focused, 'close');
 });
+
+
+test('all negative tabindex values are excluded from sequential dialog focus order', () => {
+    const { dialog, elements, state, documentState } = createDialog({ focusable: ['close', 'next', 'programmatic-only'] });
+    elements[2].tabIndex = -2;
+    documentState.activeElement = elements[0];
+    const { event, state: eventState } = keyEvent({ shiftKey: true });
+    trapDialogTab(event, dialog);
+    assert.equal(eventState.prevented, true);
+    assert.equal(state.focused, 'next');
+});
