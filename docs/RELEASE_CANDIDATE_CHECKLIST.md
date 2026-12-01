@@ -274,3 +274,14 @@ ID: RC-P07
 Наблюдение:
 Ошибка/ссылка на GitHub issue:
 ```
+
+## A.7. Post-merge verification after PR #177 — Auth registration race fix (30.11.2026)
+
+| ID | Проверка | Результат | Доказательство |
+| --- | --- | --- | --- |
+| AUTO-24 | Auth registration/profile-recovery notification race fix: full Quality CI on PR #177 | **PASS** | [Quality CI #46440445690](https://github.com/DoctorStrangeSH/Vortex/actions/runs/46440445690): npm ci, unit, browser, Firebase Rules, Auth, Chat E2E and production build all success |
+| AUTO-25 | Fix merged into main | **MERGED** | [PR #177](https://github.com/DoctorStrangeSH/Vortex/pull/177), squash commit `6abd8b3b878ab2a09d3d855e30ce359420a3fbdf` |
+| AUTO-26 | Post-merge Quality CI on current main | **PASS** | [#46441090335](https://github.com/DoctorStrangeSH/Vortex/actions/runs/46441090335), SHA `6abd8b3b878ab2a09d3d855e30ce359420a3fbdf`: unit, browser, Firebase Rules, Auth, Chat E2E and build all success |
+| AUTO-27 | GitHub Pages build/deploy on same main SHA | **PASS** | [#46441090318](https://github.com/DoctorStrangeSH/Vortex/actions/runs/46441090318): static build, artifact upload and deploy all success |
+
+> AUTO-24–AUTO-27 establish automated regression coverage and post-merge deployment for the Auth fix. They do not replace manual Production smoke, real Firebase Offline → Reconnect acceptance, staging/legacy/security tests, or owner approval. RC-P07–P14 and RC-S01–S09 remain open unless separately observed and recorded.
