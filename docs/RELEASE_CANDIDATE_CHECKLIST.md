@@ -261,7 +261,7 @@ The automated browser test `tests/browser/offline-queue.smoke.mjs` uses real Chr
 - [ ] Владелец явно принимает RC.
 - [ ] Только после принятия RC — тег v1.0.0 и post-deploy smoke.
 
-**Вердикт на 30.11.2026: NO-GO.** CI и Pages после PR #174 — PASS; ручные RC-P07–P14 и staging/security gates RC-S01–S09 остаются открытыми. Базовая двухаккаунтная проверка RC-P01–P06 подтверждена владельцем; offline/reconnect, multi-tab, account switching, mobile/accessibility и staging/аудитные ворота остаются открытыми.
+**Вердикт на 01.12.2026: NO-GO.** Post-merge Quality CI и GitHub Pages после PR #178 — PASS на main SHA `907db39aa66632f7571c5c01e8b26ea581d4b317`; ручные RC-P07–P14 и staging/security gates RC-S01–S09 остаются открытыми. Базовая двухаккаунтная проверка RC-P01–P06 подтверждена владельцем; offline/reconnect, multi-tab, account switching, mobile/accessibility и staging/аудитные ворота остаются открытыми.
 
 ## E. Шаблон записи наблюдения
 
@@ -285,3 +285,13 @@ ID: RC-P07
 | AUTO-27 | GitHub Pages build/deploy on same main SHA | **PASS** | [#46441090318](https://github.com/DoctorStrangeSH/Vortex/actions/runs/46441090318): static build, artifact upload and deploy all success |
 
 > AUTO-24–AUTO-27 establish automated regression coverage and post-merge deployment for the Auth fix. They do not replace manual Production smoke, real Firebase Offline → Reconnect acceptance, staging/legacy/security tests, or owner approval. RC-P07–P14 and RC-S01–S09 remain open unless separately observed and recorded.
+
+## A.8. Post-merge verification after PR #178 — release documentation (01.12.2026)
+
+| ID | Проверка | Результат | Доказательство |
+| --- | --- | --- | --- |
+| AUTO-28 | Release checklist / Roadmap update merged | **MERGED** | [PR #178](https://github.com/DoctorStrangeSH/Vortex/pull/178), main commit `907db39aa66632f7571c5c01e8b26ea581d4b317` |
+| AUTO-29 | Full Quality CI on post-PR #178 main | **PASS** | [#46660913067](https://github.com/DoctorStrangeSH/Vortex/actions/runs/46660913067), SHA `907db39aa66632f7571c5c01e8b26ea581d4b317`: npm ci, unit, browser, Rules, Auth, Chat E2E and production build all success |
+| AUTO-30 | GitHub Pages build and deploy on same main SHA | **PASS** | [#46660912587](https://github.com/DoctorStrangeSH/Vortex/actions/runs/46660912587): build, artifact upload and deploy all success |
+
+> AUTO-28–AUTO-30 confirm documentation merge, automated regression suite and deployment on the current main SHA. They do not close manual RC-P07–P14, staging/security/legacy RC-S01–S09, or owner RC approval. Release verdict remains NO-GO.
