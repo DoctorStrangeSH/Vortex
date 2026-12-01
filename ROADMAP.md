@@ -3,7 +3,7 @@
 > Краткая операционная сводка. Полные требования — в [PROJECT_SPEC.md](docs/PROJECT_SPEC.md), матрица проверки — в [RELEASE_CANDIDATE_CHECKLIST.md](docs/RELEASE_CANDIDATE_CHECKLIST.md), история — в [PROJECT_HISTORY.md](docs/PROJECT_HISTORY.md).
 
 **Версия:** 1.0  
-**Дата статуса:** 30.11.2026  
+**Дата статуса:** 01.12.2026  
 **Релиз:** Release Candidate ещё не принят — решение NO-GO до ручной приёмки.
 
 ## Принципы
@@ -65,6 +65,8 @@
 - **Post-merge verification after PR #169:** Quality [#45361234527](https://github.com/DoctorStrangeSH/Vortex/actions/runs/45361234527) — PASS; unit, browser, Rules, Auth, Chat E2E и build завершились успешно. GitHub Pages [#45361234528](https://github.com/DoctorStrangeSH/Vortex/actions/runs/45361234528) — build/deploy PASS на SHA `e79a8467213d9bac32c8ad4598675e87692776cb`.
 
 - **PR #177 / Auth registration race fix (30.11):** AuthService теперь публикует подтверждённый Firebase User в `currentUser` до уведомления App после регистрации и восстановления профиля. PR #177 merged: `6abd8b3`. Quality CI PR #177 [#46440445690](https://github.com/DoctorStrangeSH/Vortex/actions/runs/46440445690) — PASS; post-merge Quality [#46441090335](https://github.com/DoctorStrangeSH/Vortex/actions/runs/46441090335) и Pages [#46441090318](https://github.com/DoctorStrangeSH/Vortex/actions/runs/46441090318) — PASS на одном SHA. Ручная legacy/staging приёмка остаётся открытой.
+
+- **Post-merge verification after PR #178 (01.12):** Release checklist/Roadmap evidence update merged as `907db39aa66632f7571c5c01e8b26ea581d4b317`. Quality CI [#46660913067](https://github.com/DoctorStrangeSH/Vortex/actions/runs/46660913067) PASS and GitHub Pages build/deploy [#46660912587](https://github.com/DoctorStrangeSH/Vortex/actions/runs/46660912587) PASS on the same main SHA. Manual RC-P07–P14 and staging/security/legacy RC-S01–S09 remain open; release remains NO-GO.
 
 ## Следующие задачи — без расширения scope
 
