@@ -32,6 +32,7 @@ const bob = { name: 'Vortex Bob', username: `b${usernameSuffix}`, email: `bob-${
 const password = 'Vortex-test-password-123!';
 const firstMessage = `Привет из настоящего ChatScreen ${unique}`;
 const secondMessage = `Ответ второго аккаунта ${unique}`;
+const offlineMessage = `Сообщение без сети ${unique}`;
 
 async function waitForApp(page) {
     await page.locator('.vortex-auth-screen, .vortex-sidebar').first().waitFor({ timeout: 15000 });
@@ -125,13 +126,17 @@ try {
     }
     assert.ok(ready, `Vite fixture did not become ready: ${serverOutput || '(no output)'}`);
 
-    const browserBinary = existsSync('/usr/bin/chromium') ? { executablePath: '/usr/bin/chromium' } : { channel: 'chrome' };
+    const browserPath = process.env.VORTEX_CHROMIUM_PATH;
+    const browserBinary = browserPath
+        ? { executablePath: browserPath }
+        : existsSync('/usr/bin/chromium') ? { executablePath: '/usr/bin/chromium' } : { channel: 'chrome' };
     browser = await chromium.launch({ ...browserBinary, headless: true, args: ['--no-sandbox'] });
     const contextA = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const contextB = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const pageA = await contextA.newPage();
     const pageB = await contextB.newPage();
     const pageErrors = [];
+    let senderNetworkPaused = false;
     pageA.on('pageerror', error => pageErrors.push(`A pageerror: ${error.message}`));
     pageB.on('pageerror', error => pageErrors.push(`B pageerror: ${error.message}`));
     // External HTTPS requests are deliberately aborted below so the E2E stays
@@ -139,6 +144,8 @@ try {
     // aborts as generic ERR_FAILED console errors; keep real page errors fatal.
     pageA.on('console', message => {
         if (message.type() !== 'error' || message.text().includes('net::ERR_FAILED')) return;
+        // The deliberate disconnection interrupts the sender's active Firestore stream.
+        if (senderNetworkPaused && message.text().includes('net::ERR_INTERNET_DISCONNECTED')) return;
         pageErrors.push(`A console: ${message.text()}`);
     });
     pageB.on('console', message => {
@@ -169,6 +176,33 @@ try {
     await waitForMessage(pageB, firstMessage);
     await sendMessage(pageB, secondMessage);
     await waitForMessage(pageA, secondMessage);
+
+    // RC-P07 companion: exercise the production queue and real Firebase SDK
+    // against Auth/Firestore emulators rather than a stubbed message sink.
+    const queued = pageA.getByRole('status', { name: 'Сообщения в очереди' });
+    const recipientBubble = pageB.getByText(offlineMessage, {
+        exact: true
+    }).and(pageB.locator('.vortex-message-text'));
+    senderNetworkPaused = true;
+    try {
+        await contextA.setOffline(true);
+        await pageA.getByText(/Нет соединения\. Текстовые сообщения/).waitFor({ state: 'visible' });
+        await pageA.getByRole('textbox', { name: 'Текст сообщения' }).fill(offlineMessage);
+        await pageA.getByRole('button', { name: 'Отправить сообщение' }).click();
+        await queued.getByText(offlineMessage, { exact: true }).waitFor({ state: 'visible' });
+        assert.equal(await recipientBubble.count(), 0, 'recipient must not see an unsent offline message');
+    } finally {
+        await contextA.setOffline(false);
+        senderNetworkPaused = false;
+    }
+    await recipientBubble.waitFor({ state: 'visible', timeout: 30000 });
+    await queued.waitFor({ state: 'hidden', timeout: 30000 });
+    assert.equal(await recipientBubble.count(), 1, 'reconnect must deliver exactly one message');
+    await pageB.reload({ waitUntil: 'domcontentloaded' });
+    await bobChat.waitFor({ timeout: 20000 });
+    await bobChat.click();
+    await recipientBubble.waitFor({ state: 'visible', timeout: 15000 });
+    assert.equal(await recipientBubble.count(), 1, 'exactly one delivery must persist after a recipient reload');
 
     // On desktop, selecting a chat keeps the split view visible. When the viewport
     // first crosses into mobile, ChatScreen intentionally returns to the sidebar;
@@ -295,6 +329,7 @@ try {
     console.log('Authenticated ChatScreen Emulator E2E passed:', {
         users: 2,
         realtimeMessages: 2,
+        offlineDelivery: 'queued -> reconnected -> one persisted Firestore message',
         navigation: 'sidebar -> chat -> back',
         viewports: [320, 375, 390, 768, 769, 1024, 1440],
         longMessage: 'wrapped without horizontal overflow',
