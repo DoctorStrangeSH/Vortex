@@ -955,7 +955,7 @@ export function ChatWindow({ chat, user, onBack, isMobile }) {
                     </div>
                     <div role="note" style={s.queueStorageWarning}>
                         <span aria-hidden="true">ⓘ</span>
-                        <span>Очередь хранится в этом браузере. Не очищайте данные сайта, пока сообщения не отправлены: иначе они могут быть потеряны.</span>
+                        <span>Если закроете вкладку, откройте Vortex в том же браузере и аккаунте. Не очищайте данные сайта до отправки.</span>
                     </div>
                 </div>
             )}
