@@ -102,11 +102,9 @@ export function AuthScreen({ pendingUser = null }) {
         <div class="vortex-auth-screen" style={styles.wrapper}>
             <aside class="vortex-auth-story" aria-label="Знакомство с Vortex">
                 <div class="vortex-auth-story-inner">
-                    <div class="vortex-auth-story-kicker"><span class="vortex-auth-story-spark" /> НОВОЕ ПРОСТРАНСТВО ДЛЯ ОБЩЕНИЯ</div>
-                    <div class="vortex-auth-story-symbol" aria-hidden="true"><BrandMark size={160} /></div>
-                    <h2>На одной<br /><em>волне.</em></h2>
-                    <p>Важные люди, живые разговоры и моменты, к которым хочется возвращаться.</p>
-                    <div class="vortex-auth-story-foot"><span>✦</span> VORTEX <span class="vortex-auth-story-divider" /> МЕССЕНДЖЕР НОВОГО ПОКОЛЕНИЯ</div>
+                    <div class="vortex-auth-story-kicker"><span class="vortex-auth-story-spark" /> VORTEX MESSENGER</div>
+                    <h2>Держите связь.</h2>
+                    <p>Личные переписки, группы и каналы. Всё, что важно, в одном окне.</p>
                 </div>
             </aside>
             <div class="vortex-auth-card" style={styles.card}>

@@ -1,3 +1,4 @@
+import { Icon } from '../UI/Icon';
 import { useState, useEffect, useRef, useMemo } from 'preact/hooks';
 import { chatService } from '../../services/chatService';
 import { messageService } from '../../services/messageService';
@@ -519,7 +520,9 @@ export function ChatWindow({ chat, user, onBack, isMobile }) {
             if (activeSubscriptionRef.current === sendSubscriptionToken) {
                 setText(current => current === finalText ? '' : current);
                 if (isEditing) setEditingMessage(null);
-                setSendNotice(isEditing ? 'Изменения сохранены' : navigator.onLine ? 'В очереди отправки' : 'Ожидает подключения');
+                // The queue panel already exposes pending/failed status. A
+                // persistent submit notice would outlive the Firestore acknowledgement.
+                setSendNotice(isEditing ? 'Изменения сохранены' : '');
             }
         } catch (error) {
             if (activeSubscriptionRef.current === sendSubscriptionToken) setSendNotice(error.message || 'Ошибка отправки — сообщение осталось в поле ввода');
@@ -917,11 +920,11 @@ export function ChatWindow({ chat, user, onBack, isMobile }) {
 
     if (!chat) {
         return (
-            <div style={s.emptyContainer}>
+            <div class="vortex-conversation-empty" style={s.emptyContainer}>
                 <div style={s.emptyContent}>
                     <div class="vortex-empty-mark" style={s.emptyLogo}><BrandMark size={96} /></div>
-                    <h2 style={s.emptyTitle}>Vortex</h2>
-                    <p style={s.emptyText}>Выберите чат или создайте новый</p>
+                    <h2 style={s.emptyTitle}>Ваши разговоры</h2>
+                    <p style={s.emptyText}>Откройте переписку слева или начните новый диалог.</p>
                 </div>
             </div>
         );
@@ -933,10 +936,13 @@ export function ChatWindow({ chat, user, onBack, isMobile }) {
     return (
         <div style={{ ...s.container, minWidth: 0, width: '100%', boxSizing: 'border-box', opacity: isDragOver ? 0.8 : 1 }} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}>
             {!isOnline && (
-                <div style={s.offlineBar}>📴 Нет соединения. Текстовые сообщения сохраняются в очереди; вложения отправляйте после подключения.</div>
+                <div class="vortex-offline-banner" style={s.offlineBar}>
+                    <Icon name="info" size={17} />
+                    <span>Нет соединения. Текстовые сообщения сохраняются в очереди; вложения отправляйте после подключения.</span>
+                </div>
             )}
             {queuedForChat.length > 0 && (
-                <div style={{ ...s.queueBar, flexDirection: 'column', alignItems: 'stretch' }} role="status" aria-label="Сообщения в очереди">
+                <div class="vortex-queue-banner" style={{ ...s.queueBar, flexDirection: 'column', alignItems: 'stretch' }} role="status" aria-label="Сообщения в очереди">
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
                         <span>{failedForChat ? `⚠️ Не отправлено: ${failedForChat}` : !isOnline ? '⏳ Ожидает подключения' : '⏳ Очередь отправки'} · {queuedForChat.length}</span>
                         {isOnline && <button type="button" style={s.retryBtn} disabled={queuedForChat.some(action => action.status === 'sending')} onClick={() => offlineService.processQueue()}>
@@ -988,12 +994,12 @@ export function ChatWindow({ chat, user, onBack, isMobile }) {
                 {hasOlderMessages && <button type="button" disabled={olderMessagesLoading} onClick={loadOlderMessages} style={{ display: 'block', margin: '5px auto', padding: '7px 14px', borderRadius: '12px', cursor: 'pointer' }}>
                     {olderMessagesLoading ? 'Загружаем историю…' : '↑ Загрузить ранние сообщения'}
                 </button>}
-                <VirtualMessageList key={chat.id} className="vortex-chat-feed" style={{ ...s.messagesContainer, background: wallpaper || 'var(--bg-primary)' }}
+                <VirtualMessageList key={chat.id} className={`vortex-chat-feed${wallpaper ? '' : ' vortex-chat-feed-default'}`} style={{ ...s.messagesContainer, background: wallpaper || 'var(--bg-primary)' }}
                     externalContainerRef={messagesContainerRef} messages={virtualRows} renderMessage={renderChatRow}
                     navigationTarget={virtualNavigation?.chatId === chat.id ? virtualNavigation : null} onScrollChange={handleScroll}
                     onVisibleRowsChange={() => markVisibleAsReadRef.current?.()}
                     onMissingTarget={() => { if (!loadingOlderRef.current && hasOlderMessages) void loadOlderMessages(); }} />
-                </> : <div class="vortex-chat-feed" style={{ ...s.messagesContainer, background: wallpaper || 'var(--bg-primary)' }} ref={messagesContainerRef} onScroll={handleScroll}>
+                </> : <div class={`vortex-chat-feed${wallpaper ? '' : ' vortex-chat-feed-default'}`} style={{ ...s.messagesContainer, background: wallpaper || 'var(--bg-primary)' }} ref={messagesContainerRef} onScroll={handleScroll}>
                 {!messagesLoading && hasOlderMessages && <button type="button" disabled={olderMessagesLoading} onClick={loadOlderMessages} style={{ display:'block', margin:'12px auto', padding:'9px 16px', borderRadius:'12px', cursor:'pointer' }}>
                     {olderMessagesLoading ? 'Загружаем историю…' : '↑ Загрузить ранние сообщения'}
                 </button>}

@@ -48,11 +48,11 @@ function AccountChatScreen({ user }) {
 
     if (!isMobile) {
         return (
-            <div style={{ display: 'flex', height: '100%' }}>
-                <div style={{ width: '380px', minWidth: '380px', height: '100%' }}>
+            <div class="vortex-workspace">
+                <div class="vortex-workspace-sidebar">
                     <Sidebar user={user} activeChat={activeChat} onSelectChat={handleSelectChat} />
                 </div>
-                <div style={{ flex: 1, minWidth: 0, height: '100%' }}>
+                <div class="vortex-workspace-main">
                     <ChatWindow chat={activeChat} user={user} onBack={handleBack} isMobile={false} />
                 </div>
             </div>
@@ -60,7 +60,7 @@ function AccountChatScreen({ user }) {
     }
 
     return (
-        <div style={{ display: 'flex', height: '100%', overflow: 'hidden' }}>
+        <div class="vortex-workspace vortex-workspace-mobile">
             <div style={{ width: '100%', height: '100%', display: showChat ? 'none' : 'flex', position: 'absolute', top: 0, left: 0, zIndex: 10 }}>
                 <Sidebar user={user} activeChat={activeChat} onSelectChat={handleSelectChat} />
             </div>
