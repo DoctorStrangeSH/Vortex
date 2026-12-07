@@ -33,6 +33,7 @@ const password = 'Vortex-test-password-123!';
 const firstMessage = `Привет из настоящего ChatScreen ${unique}`;
 const secondMessage = `Ответ второго аккаунта ${unique}`;
 const offlineMessage = `Сообщение без сети ${unique}`;
+const reopenMessage = `Сообщение из закрытой вкладки ${unique}`;
 
 async function waitForApp(page) {
     await page.locator('.vortex-auth-screen, .vortex-sidebar').first().waitFor({ timeout: 15000 });
@@ -86,6 +87,19 @@ async function sendMessage(page, text) {
     await page.getByRole('button', { name: 'Отправить сообщение' }).click();
     await waitForMessage(page, text);
 }
+function messageBubble(page, text) {
+    return page.getByText(text, { exact: true }).and(page.locator('.vortex-message-text'));
+}
+function queueStatus(page) {
+    return page.getByRole('status', { name: 'Сообщения в очереди' });
+}
+async function submitOfflineMessage(page, text) {
+    await page.getByText(/Нет соединения\. Текстовые сообщения/).waitFor({ state: 'visible' });
+    await page.getByRole('textbox', { name: 'Текст сообщения' }).fill(text);
+    await page.getByRole('button', { name: 'Отправить сообщение' }).click();
+    await queueStatus(page).getByText(text, { exact: true }).waitFor({ state: 'visible' });
+    await queueStatus(page).getByRole('note').getByText(/в том же браузере и аккаунте/).waitFor({ state: 'visible' });
+}
 async function assertActiveMenuItem(page, expected) {
     const active = await page.evaluate(() => document.activeElement?.textContent?.trim());
     assert.equal(active, expected, `Expected focused menu item "${expected}", got "${active}"`);
@@ -133,26 +147,29 @@ try {
     browser = await chromium.launch({ ...browserBinary, headless: true, args: ['--no-sandbox'] });
     const contextA = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const contextB = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-    const pageA = await contextA.newPage();
+    let pageA = await contextA.newPage();
     const pageB = await contextB.newPage();
     const pageErrors = [];
     let senderNetworkPaused = false;
-    pageA.on('pageerror', error => pageErrors.push(`A pageerror: ${error.message}`));
     pageB.on('pageerror', error => pageErrors.push(`B pageerror: ${error.message}`));
     // External HTTPS requests are deliberately aborted below so the E2E stays
     // isolated from third-party services. Chromium reports those intentional
     // aborts as generic ERR_FAILED console errors; keep real page errors fatal.
-    pageA.on('console', message => {
-        if (message.type() !== 'error' || message.text().includes('net::ERR_FAILED')) return;
-        // The deliberate disconnection interrupts the sender's active Firestore stream.
-        if (senderNetworkPaused && message.text().includes('net::ERR_INTERNET_DISCONNECTED')) return;
-        pageErrors.push(`A console: ${message.text()}`);
-    });
+    const watchSender = page => {
+        page.on('pageerror', error => pageErrors.push(`A pageerror: ${error.message}`));
+        page.on('console', message => {
+            if (message.type() !== 'error' || message.text().includes('net::ERR_FAILED')) return;
+            // Deliberate disconnection interrupts the sender's active Firestore stream.
+            if (senderNetworkPaused && message.text().includes('net::ERR_INTERNET_DISCONNECTED')) return;
+            pageErrors.push(`A console: ${message.text()}`);
+        });
+    };
+    watchSender(pageA);
     pageB.on('console', message => {
         if (message.type() !== 'error' || message.text().includes('net::ERR_FAILED')) return;
         pageErrors.push(`B console: ${message.text()}`);
     });
-    await pageA.route(/^https:\/\//, route => route.abort());
+    await contextA.route(/^https:\/\//, route => route.abort());
     await pageB.route(/^https:\/\//, route => route.abort());
 
     await pageA.goto(`${origin}/tests/browser/chat-screen-emulator.html`, { waitUntil: 'domcontentloaded' });
@@ -179,30 +196,48 @@ try {
 
     // RC-P07 companion: exercise the production queue and real Firebase SDK
     // against Auth/Firestore emulators rather than a stubbed message sink.
-    const queued = pageA.getByRole('status', { name: 'Сообщения в очереди' });
-    const recipientBubble = pageB.getByText(offlineMessage, {
-        exact: true
-    }).and(pageB.locator('.vortex-message-text'));
+    const recipientBubble = messageBubble(pageB, offlineMessage);
     senderNetworkPaused = true;
     try {
         await contextA.setOffline(true);
-        await pageA.getByText(/Нет соединения\. Текстовые сообщения/).waitFor({ state: 'visible' });
-        await pageA.getByRole('textbox', { name: 'Текст сообщения' }).fill(offlineMessage);
-        await pageA.getByRole('button', { name: 'Отправить сообщение' }).click();
-        await queued.getByText(offlineMessage, { exact: true }).waitFor({ state: 'visible' });
+        await submitOfflineMessage(pageA, offlineMessage);
         assert.equal(await recipientBubble.count(), 0, 'recipient must not see an unsent offline message');
     } finally {
         await contextA.setOffline(false);
         senderNetworkPaused = false;
     }
     await recipientBubble.waitFor({ state: 'visible', timeout: 30000 });
-    await queued.waitFor({ state: 'hidden', timeout: 30000 });
+    await queueStatus(pageA).waitFor({ state: 'hidden', timeout: 30000 });
     assert.equal(await recipientBubble.count(), 1, 'reconnect must deliver exactly one message');
     await pageB.reload({ waitUntil: 'domcontentloaded' });
     await bobChat.waitFor({ timeout: 20000 });
     await bobChat.click();
     await recipientBubble.waitFor({ state: 'visible', timeout: 15000 });
     assert.equal(await recipientBubble.count(), 1, 'exactly one delivery must persist after a recipient reload');
+
+    // RC-P08 companion: the old page never reconnects. A fresh page in the
+    // same browser profile and account must drain the stored queue on startup.
+    const recoveredBubble = messageBubble(pageB, reopenMessage);
+    senderNetworkPaused = true;
+    try {
+        await contextA.setOffline(true);
+        await submitOfflineMessage(pageA, reopenMessage);
+        assert.equal(await recoveredBubble.count(), 0, 'recipient must not see the queued message before tab close');
+        await pageA.close();
+        assert.equal(contextA.pages().length, 0, 'no sender page should remain to flush the queue');
+    } finally {
+        await contextA.setOffline(false);
+        senderNetworkPaused = false;
+    }
+    assert.equal(await recoveredBubble.count(), 0, 'message cannot arrive before the sender opens another tab');
+    pageA = await contextA.newPage();
+    watchSender(pageA);
+    await pageA.goto(`${origin}/tests/browser/chat-screen-emulator.html`, { waitUntil: 'domcontentloaded' });
+    await pageA.getByRole('button', { name: new RegExp(`Открыть чат ${bob.name}`) }).click({ timeout: 20000 });
+    await recoveredBubble.waitFor({ state: 'visible', timeout: 30000 });
+    await queueStatus(pageA).waitFor({ state: 'hidden', timeout: 30000 });
+    assert.equal(await recoveredBubble.count(), 1, 'reopened sender tab must deliver exactly one queued message');
+    await waitForMessage(pageA, reopenMessage);
 
     // On desktop, selecting a chat keeps the split view visible. When the viewport
     // first crosses into mobile, ChatScreen intentionally returns to the sidebar;
@@ -330,6 +365,7 @@ try {
         users: 2,
         realtimeMessages: 2,
         offlineDelivery: 'queued -> reconnected -> one persisted Firestore message',
+        offlineSenderReopen: 'closed offline -> fresh tab after reconnect -> delivered once',
         navigation: 'sidebar -> chat -> back',
         viewports: [320, 375, 390, 768, 769, 1024, 1440],
         longMessage: 'wrapped without horizontal overflow',
