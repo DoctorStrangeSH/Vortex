@@ -389,6 +389,18 @@ try {
     await pageA.getByRole('button', { name: 'Назад к списку чатов' }).waitFor({ state: 'visible', timeout: 10000 });
     await pageA.getByRole('button', { name: 'Назад к списку чатов' }).click();
     await aliceChat.waitFor({ state: 'visible', timeout: 10000 });
+    const mobileSearch = pageA.getByRole('textbox', { name: 'Поиск чатов и людей' });
+    await mobileSearch.fill(bob.name);
+    await mobileSearch.press('Enter');
+    await pageA.getByRole('button', { name: 'Назад к списку чатов' }).waitFor({ state: 'visible' });
+    const mobileComposer = pageA.getByRole('textbox', { name: 'Текст сообщения' });
+    await pageA.waitForFunction(() => document.activeElement?.classList.contains('vortex-composer-input'));
+    assert.equal(await mobileComposer.inputValue(), '');
+    assert.equal(await mobileSearch.isVisible(), false);
+    await pageA.getByRole('button', { name: 'Назад к списку чатов' }).click();
+    await mobileSearch.waitFor({ state: 'visible' });
+    assert.equal(await mobileSearch.inputValue(), '');
+    await aliceChat.waitFor({ state: 'visible', timeout: 10000 });
     await pageA.setViewportSize({ width: 1024, height: 900 });
     await pageA.locator('.vortex-chat-header').waitFor({ state: 'visible', timeout: 10000 });
     await pageA.setViewportSize({ width: 769, height: 900 });
@@ -416,7 +428,7 @@ try {
         realtimeMessages: 3,
         offlineDelivery: 'queued -> reconnected -> one persisted Firestore message',
         offlineSenderReopen: 'closed offline -> fresh tab after reconnect -> delivered once',
-        navigation: 'sidebar -> chat -> back',
+        navigation: 'sidebar -> chat -> back; mobile keyboard search -> composer -> back',
         viewports: [320, 375, 390, 768, 769, 1024, 1440],
         longMessage: 'wrapped without horizontal overflow',
         headerActions: 'mobile keyboard menu + info/gallery dialogs + desktop actions',
