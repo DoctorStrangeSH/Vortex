@@ -48,3 +48,206 @@
 [data-theme="light"] .vortex-composer { box-shadow: 0 4px 20px rgba(36, 35, 76, .055); }
 [data-theme="light"] .vortex-chat-item[aria-current="true"] { border-color: rgba(124,58,237,.16) !important; }
 [data-theme="light"] .vortex-bubble-own { box-shadow: 0 5px 18px rgba(112,78,210,.13) !important; }
+
+/* Orbit refresh: one visual language across the main messenger surfaces. */
+:root {
+    --bg-primary: #111219;
+    --bg-secondary: #181a24;
+    --bg-tertiary: #20232f;
+    --text-primary: #f5f2fb;
+    --text-secondary: #b7b6c8;
+    --text-tertiary: #a0a0b7;
+    --border-subtle: #ffffff10;
+    --border-default: #d0cafa28;
+    --bg-hover: #c1b4f012;
+    --bg-active: #c3adff20;
+    --surface-glass: #191b25;
+    --orbit-accent: color-mix(in srgb, var(--vortex-primary) 44%, #f6f0ff);
+    --orbit-on-accent: #1d1633;
+    --orbit-own: color-mix(in srgb, var(--vortex-primary) 25%, var(--bg-secondary));
+    --orbit-own-border: color-mix(in srgb, var(--vortex-primary) 45%, var(--bg-secondary));
+    --orbit-mark: #e8ddff;
+    --orbit-field: #141622;
+    --orbit-warning: #ffe1a3;
+    --orbit-warning-surface: #372b1d;
+    --orbit-warning-border: #8d6b3d;
+    --orbit-trace: #e0dfff20;
+    --focus-ring: #ba9eff;
+}
+
+[data-theme="light"] {
+    --bg-primary: #efeff5;
+    --bg-secondary: #fbfaff;
+    --bg-tertiary: #efedf7;
+    --text-primary: #211e33;
+    --text-secondary: #534e66;
+    --text-tertiary: #625e75;
+    --border-subtle: #30235116;
+    --border-default: #3326502b;
+    --bg-hover: #7256cb10;
+    --bg-active: #7550cf18;
+    --surface-glass: #fbfaff;
+    --orbit-accent: color-mix(in srgb, var(--vortex-primary) 37%, #f3ebff);
+    --orbit-own: color-mix(in srgb, var(--vortex-primary) 17%, var(--bg-secondary));
+    --orbit-own-border: color-mix(in srgb, var(--vortex-primary) 38%, var(--bg-secondary));
+    --orbit-mark: #5939a9;
+    --orbit-field: #f5f3fa;
+    --orbit-warning: #5a3800;
+    --orbit-warning-surface: #fff0d3;
+    --orbit-warning-border: #c38b47;
+    --orbit-trace: #65558321;
+    --focus-ring: #6941cb;
+    --vortex-primary-light: #6340b1;
+    --vortex-danger: #af2542;
+}
+
+.vortex-workspace {
+    display: flex;
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+    position: relative;
+    background: var(--bg-primary);
+}
+.vortex-workspace-sidebar { flex: 0 0 clamp(292px, 27vw, 362px); width: clamp(292px, 27vw, 362px); min-width: 0; height: 100%; }
+.vortex-workspace-main { flex: 1 1 0; min-width: 0; height: 100%; }
+.vortex-workspace-mobile { overflow: hidden; }
+
+:root .vortex-sidebar { background: var(--bg-secondary) !important; border-right-color: var(--border-default) !important; }
+.vortex-sidebar-header {
+    justify-content: flex-start !important;
+    gap: 14px;
+    min-height: 74px;
+    padding: 12px 18px !important;
+    border-bottom: 0;
+}
+.vortex-sidebar-header .vortex-brand { color: var(--text-primary); letter-spacing: -.055em; font-size: 1.53rem !important; }
+.vortex-brand svg { filter: none; }
+.vortex-sidebar-section-title {
+    margin: 3px 20px 6px;
+    color: var(--text-secondary);
+    font-size: .73rem;
+    font-weight: 720;
+    letter-spacing: .085em;
+    text-transform: uppercase;
+}
+.vortex-search { background: var(--orbit-field) !important; border-radius: 12px !important; }
+.vortex-search::placeholder { color: var(--text-tertiary); opacity: 1; }
+.vortex-search-glyph { display: grid; place-items: center; }
+.vortex-chat-list { padding: 3px 10px 82px !important; }
+.vortex-chat-item { margin-bottom: 4px !important; padding: 7px 8px !important; border-radius: 13px !important; min-height: 65px; }
+.vortex-chat-item.is-active { border-color: var(--orbit-own-border) !important; background: var(--orbit-own) !important; }
+.vortex-chat-item.is-active::before { background: var(--orbit-mark); inset: 14px auto 14px 0; }
+.vortex-chat-name { display: flex; align-items: center; gap: .28rem; color: var(--text-primary); font-size: .9rem !important; }
+.vortex-chat-name > span { overflow: hidden; text-overflow: ellipsis; }
+.vortex-chat-name svg { flex: none; color: var(--orbit-mark); }
+.vortex-chat-last { font-size: .78rem !important; }
+.vortex-chat-time { color: var(--text-tertiary) !important; font-size: .68rem !important; }
+.vortex-chat-avatar { border: 1px solid #ffffff25; box-shadow: inset 0 0 0 1px #00000012; text-shadow: 0 1px 3px #0009; }
+.vortex-chat-list-symbol { background: var(--orbit-own); border-color: var(--orbit-own-border); box-shadow: none; }
+
+.vortex-chat-header, .vortex-composer {
+    background: var(--surface-glass) !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+}
+.vortex-chat-header { min-height: 75px !important; padding: 10px clamp(14px, 2.2vw, 30px) !important; border-bottom-color: var(--border-default) !important; }
+.vortex-chat-heading { font-size: 1.025rem !important; }
+.vortex-header-actions > .vortex-icon-button { background: var(--bg-tertiary) !important; border-color: var(--border-subtle) !important; }
+.vortex-header-actions > .vortex-icon-button:hover:not(:disabled) { background: var(--bg-active) !important; }
+.vortex-chat-back { display: grid; place-items: center; width: 40px; min-height: 44px; margin-left: -4px; flex-shrink: 0; border-radius: 10px; }
+:root .vortex-chat-feed { background-image: none; }
+.vortex-chat-feed-default {
+    background-image: radial-gradient(circle at center, var(--orbit-trace) 1px, transparent 1.3px) !important;
+    background-size: 24px 24px;
+}
+.vortex-message:hover { filter: none; }
+.vortex-bubble { padding: 10px 13px !important; box-shadow: none !important; border: 1px solid var(--border-default); }
+:root .vortex-bubble-own { background: var(--orbit-own) !important; color: var(--text-primary) !important; border-color: var(--orbit-own-border); box-shadow: none !important; }
+:root .vortex-bubble-other { background: var(--bg-secondary) !important; color: var(--text-primary) !important; }
+.vortex-message-text { line-height: 1.52; }
+.vortex-message-meta { opacity: 1 !important; color: var(--text-secondary); }
+.vortex-conversation-empty { background: radial-gradient(ellipse at 50% 46%, var(--orbit-own), transparent 49%), var(--bg-primary); }
+.vortex-conversation-empty > div { max-width: 320px; margin: 16px; }
+.vortex-conversation-empty .vortex-empty-mark { opacity: 1; margin-bottom: 15px; }
+
+.vortex-composer {
+    padding: 11px clamp(10px, 2.2vw, 30px) max(11px, env(safe-area-inset-bottom)) !important;
+    border-top-color: var(--border-default) !important;
+}
+.vortex-composer-controls { padding: 4px; border: 1px solid var(--border-default); border-radius: 16px; background: var(--orbit-field); }
+.vortex-composer-controls:focus-within { border-color: var(--orbit-own-border); }
+.vortex-composer-input { background: transparent !important; border-color: transparent !important; padding-inline: 8px !important; border-radius: 10px !important; }
+.vortex-composer-input:focus { box-shadow: none !important; }
+.vortex-composer-input:focus-visible { outline-offset: -2px; }
+.vortex-send-button, .vortex-primary-button, .vortex-chat-list-action, .vortex-action-fab {
+    background: var(--orbit-accent) !important;
+    color: var(--orbit-on-accent) !important;
+}
+.vortex-send-button:not(:disabled):hover, .vortex-action-fab:hover:not(:disabled) { box-shadow: none !important; }
+.vortex-offline-banner {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 10px clamp(12px, 2vw, 25px) !important;
+    text-align: left !important;
+    color: var(--orbit-warning) !important;
+    background: var(--orbit-warning-surface) !important;
+    border-bottom: 1px solid var(--orbit-warning-border);
+    line-height: 1.45;
+}
+.vortex-offline-banner svg { flex: none; }
+.vortex-queue-banner { margin: 6px 10px; padding: 10px !important; border: 1px solid var(--border-default); border-radius: 12px; }
+
+.vortex-auth-screen, [data-theme="light"] .vortex-auth-screen {
+    gap: clamp(22px, 5vw, 88px);
+    background: var(--bg-primary) !important;
+}
+.vortex-auth-screen::before { opacity: .14; }
+.vortex-auth-story { width: min(515px, 46vw); flex-basis: 515px; }
+.vortex-auth-story-inner {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: min(640px, 85dvh);
+    border: 1px solid #c8bdf537;
+    border-radius: 27px;
+    padding: clamp(20px, 4vw, 44px);
+    isolation: isolate;
+    overflow: hidden;
+    background-color: #121420;
+    background-image: linear-gradient(0deg,#10121cf5 0%, #111322d0 20%, #11132200 58%), url('../assets/vortex-orbit.webp');
+    background-size: cover;
+    background-position: center;
+}
+.vortex-auth-story-kicker, .vortex-auth-story h2, .vortex-auth-story p { color: #f2ecff; }
+.vortex-auth-story-kicker { font-size: .68rem; }
+.vortex-auth-story h2 { font-size: clamp(2.15rem, 3.85vw, 4.25rem); letter-spacing: -.058em; margin-top: 16px; }
+.vortex-auth-story p { margin-top: 12px; color: #d8cfe9; line-height: 1.55; }
+.vortex-auth-card { backdrop-filter: none !important; border-color: var(--border-default) !important; }
+.vortex-auth-card::before { display: none; }
+.vortex-auth-mark { background: var(--orbit-own) !important; box-shadow: none !important; }
+
+@media (max-width: 980px) {
+    .vortex-auth-screen, [data-theme="light"] .vortex-auth-screen { gap: 0; }
+}
+@media (max-width: 768px) {
+    .vortex-sidebar-header { min-height: 66px; padding-inline: 15px !important; }
+    .vortex-chat-header { min-height: 64px !important; padding-inline: 9px !important; }
+    .vortex-header-actions { gap: 4px !important; }
+    .vortex-chat-feed-default { background-size: 22px 22px; }
+    .vortex-composer { padding-inline: 7px !important; }
+}
+@media (max-width: 390px) {
+    .vortex-header-actions { gap: 2px !important; }
+    .vortex-chat-heading { max-width: 29vw; }
+    .vortex-chat-header .vortex-chat-avatar { width: 36px !important; height: 36px !important; border-radius: 12px !important; }
+    .vortex-composer-controls { padding: 3px; }
+}
+@media (forced-colors: active) {
+    .vortex-chat-item.is-active, .vortex-bubble-own, .vortex-send-button { border: 1px solid ButtonText !important; }
+    .vortex-chat-feed { background-image: none !important; }
+}
+.vortex-brand img { display: block; flex-shrink: 0; }
+.vortex-auth-card h1 { background: none !important; color: var(--text-primary) !important; -webkit-text-fill-color: currentColor !important; }
+[data-theme="light"] { --vortex-secondary: #1c7763; }

@@ -51,8 +51,8 @@ export function ChatHeader({ chat, user, other, avatarColor, otherStatus, isTypi
     return (
         <div class="vortex-chat-header" style={{ ...s.header, position: 'relative' }}>
             <div style={s.left}>
-                {isMobile && <button type="button" onClick={onBack} aria-label="Назад к списку чатов" class="vortex-icon-button" style={s.backBtn}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>}
-                <div style={{ ...s.avatar, background: avatarColor }}>{other.name.charAt(0).toUpperCase()}</div>
+                {isMobile && <button type="button" onClick={onBack} aria-label="Назад к списку чатов" class="vortex-icon-button vortex-chat-back" style={s.backBtn}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>}
+                <div class="vortex-chat-avatar" style={{ ...s.avatar, background: avatarColor }}>{other.name.charAt(0).toUpperCase()}</div>
                 <div style={s.info}>
                     <div class="vortex-chat-heading" style={s.name} title={other.name}>{other.name}</div>
                     <div style={s.status}>

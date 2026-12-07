@@ -177,13 +177,12 @@ export function Sidebar({ user, activeChat, onSelectChat }) {
         <div class="vortex-sidebar" style={st.container}>
             <div class="vortex-sidebar-header" style={st.header}>
                 <BurgerMenu user={user} onLogout={handleLogout} onProfile={() => setShowProfile(true)} onContacts={() => setShowContacts(true)} onTasks={() => setShowTasks(true)} onTheme={() => setShowTheme(true)} />
-                <h2 class="vortex-brand" style={st.logo}><BrandMark size={29} /><span>Vortex</span></h2>
-                <div style={{ width: 40 }} />
+                <h2 class="vortex-brand"><BrandMark size={34} /><span>Vortex</span></h2>
             </div>
 
             <div style={st.searchContainer}>
                 <div style={st.searchWrapper}>
-                    <span style={st.searchIcon}><Icon name="search" size={17}/></span>
+                    <span class="vortex-search-glyph" style={st.searchIcon}><Icon name="search" size={17}/></span>
                     <input value={globalSearch} onInput={e => handleGlobalSearch(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') { handleGlobalSearch(''); e.currentTarget.blur(); } }} placeholder="Поиск чатов и людей" aria-label="Поиск чатов и людей" class="vortex-search" style={{...st.searchInput, paddingRight: globalSearch ? '2.3rem' : '0.75rem'}} />
                     {globalSearch && <button type="button" aria-label="Очистить поиск" title="Очистить поиск" style={st.clearSearch} onClick={() => handleGlobalSearch('')}>×</button>}
                 </div>
@@ -202,6 +201,7 @@ export function Sidebar({ user, activeChat, onSelectChat }) {
                 )}
             </div>
 
+            <div class="vortex-sidebar-section-title">Переписки</div>
             <div class="vortex-chat-list" style={st.chatList} aria-label="Список переписок">
                 {chatsState === 'loading' ? (
                     <div class="vortex-chat-list-notice" role="status"><div class="vortex-chat-list-loader" aria-hidden="true" /><p>Загружаем переписки…</p></div>
@@ -226,9 +226,13 @@ export function Sidebar({ user, activeChat, onSelectChat }) {
                     return (
                         <div key={chat.id} class={`vortex-chat-item${active ? ' is-active' : ''}`} style={st.chatItem}>
                             <button type="button" class="vortex-chat-open" aria-label={`Открыть чат ${name}`} aria-current={active ? "true" : undefined} onClick={() => openChat(chat)}>
-                                <span style={{...st.chatAvatar, background: color}}>{name.charAt(0).toUpperCase()}</span>
+                                <span class="vortex-chat-avatar" style={{...st.chatAvatar, background: color}}>{name.charAt(0).toUpperCase()}</span>
                                 <span style={st.chatInfo}>
-                                    <span class="vortex-chat-name" style={st.chatName}>{pinnedChats.includes(chat.id) ? '📌 ' : ''}{chat.isChannel ? '📢 ' : chat.type === 'group' ? '👥 ' : ''}{name}</span>
+                                    <span class="vortex-chat-name" style={st.chatName}>
+                                        {pinnedChats.includes(chat.id) && <Icon name="pin" size={13} />}
+                                        {chat.isChannel ? <Icon name="broadcast" size={14} /> : chat.type === 'group' ? <Icon name="users" size={14} /> : null}
+                                        <span>{name}</span>
+                                    </span>
                                     <span class="vortex-chat-last" style={st.chatLast} title={chat.lastMessage || 'Нет сообщений'}>{chat.lastMessage || 'Нет сообщений'}</span>
                                 </span>
                                 <span class="vortex-chat-time" style={st.chatTime}>{formatChatTime(chat.lastMessageTime)}</span>
@@ -272,7 +276,6 @@ export function Sidebar({ user, activeChat, onSelectChat }) {
 const st = {
     container: { width:'100%', height:'100%', background:'var(--bg-secondary)', borderRight:'1px solid var(--border-subtle)', display:'flex', flexDirection:'column', position:'relative' },
     header: { padding:'1rem 1.15rem', display:'flex', justifyContent:'space-between', alignItems:'center' },
-    logo: { background:'var(--gradient-brand)', WebkitBackgroundClip:'text', WebkitTextFillColor:'transparent', fontSize:'1.1rem', fontWeight:700, margin:0 },
     searchContainer: { padding:'0.9rem 0.9rem 0.7rem', position:'relative' },
     searchWrapper: { position:'relative' },
     searchIcon: { position:'absolute', left:'10px', top:'50%', transform:'translateY(-50%)', color:'var(--text-tertiary)' },

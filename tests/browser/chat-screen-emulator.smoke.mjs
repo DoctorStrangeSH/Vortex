@@ -1,8 +1,18 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
+
+const visualOutput = process.env.VORTEX_VISUAL_OUTPUT;
+
+async function capture(page, name) {
+    if (!visualOutput) return;
+    mkdirSync(visualOutput, { recursive: true });
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    await page.screenshot({ path: join(visualOutput, name), animations: 'disabled' });
+}
 
 const port = 4192;
 const origin = `http://127.0.0.1:${port}`;
@@ -30,8 +40,8 @@ const usernameSuffix = `${Date.now().toString(36)}${Math.random().toString(36).s
 const alice = { name: 'Vortex Alice', username: `a${usernameSuffix}`, email: `alice-${unique}@example.test` };
 const bob = { name: 'Vortex Bob', username: `b${usernameSuffix}`, email: `bob-${unique}@example.test` };
 const password = 'Vortex-test-password-123!';
-const firstMessage = `Привет из настоящего ChatScreen ${unique}`;
-const secondMessage = `Ответ второго аккаунта ${unique}`;
+const firstMessage = `Привет! Проверим новую сборку Vortex? ${unique}`;
+const secondMessage = `Да, начну со списка чатов и отправки без сети. ${unique}`;
 const offlineMessage = `Сообщение без сети ${unique}`;
 const reopenMessage = `Сообщение из закрытой вкладки ${unique}`;
 
@@ -175,6 +185,7 @@ try {
     await pageA.goto(`${origin}/tests/browser/chat-screen-emulator.html`, { waitUntil: 'domcontentloaded' });
     await pageB.goto(`${origin}/tests/browser/chat-screen-emulator.html`, { waitUntil: 'domcontentloaded' });
     await Promise.all([waitForApp(pageA), waitForApp(pageB)]);
+    await capture(pageA, '01-vortex-login.png');
 
     // Two separate browser contexts create independent Firebase Auth sessions.
     await register(pageA, alice);
@@ -193,6 +204,20 @@ try {
     await waitForMessage(pageB, firstMessage);
     await sendMessage(pageB, secondMessage);
     await waitForMessage(pageA, secondMessage);
+
+    await pageA.getByText('Переписки', { exact: true }).waitFor({ state: 'visible' });
+    await queueStatus(pageA).waitFor({ state: 'hidden' });
+    assert.equal(await pageA.getByText('В очереди отправки', { exact: true }).count(), 0,
+        'the composer must not show a stale queue notice after delivery');
+    await capture(pageA, '02-vortex-desktop-dark.png');
+    if (visualOutput) {
+        try {
+            await pageA.evaluate(() => document.documentElement.dataset.theme = 'light');
+            await capture(pageA, '03-vortex-desktop-light.png');
+        } finally {
+            await pageA.evaluate(() => document.documentElement.dataset.theme = 'dark');
+        }
+    }
 
     // RC-P07 companion: exercise the production queue and real Firebase SDK
     // against Auth/Firestore emulators rather than a stubbed message sink.
@@ -245,6 +270,8 @@ try {
     await pageA.setViewportSize({ width: 320, height: 812 });
     await pageA.getByRole('button', { name: new RegExp(`Открыть чат ${bob.name}`) }).click();
     await pageA.locator('.vortex-chat-header').waitFor({ state: 'visible' });
+
+    await capture(pageA, '04-vortex-mobile-320.png');
 
     // Verify a long Unicode message remains readable and does not force horizontal overflow.
     const longMessage = `Длинное сообщение для проверки переноса текста на узком экране. ${'Vortex_тест_сообщения_без_горизонтального_скролла '.repeat(24)}`;
