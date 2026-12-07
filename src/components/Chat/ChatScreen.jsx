@@ -1,4 +1,4 @@
-import { useReducer, useEffect } from 'preact/hooks';
+import { useReducer, useEffect, useRef, useState } from 'preact/hooks';
 import { Sidebar } from './Sidebar';
 import { ChatWindow } from './ChatWindow';
 import { doc, onSnapshot } from 'firebase/firestore';
@@ -18,6 +18,15 @@ function AccountChatScreen({ user }) {
         createChatScreenState
     );
     const { activeChat, isMobile, showChat } = navigation;
+    const chatPaneRef = useRef(null);
+    const [focusRequest, setFocusRequest] = useState(null);
+    useEffect(() => {
+        if (!focusRequest) return;
+        if (activeChat?.id === focusRequest.id && (!isMobile || showChat)) {
+            chatPaneRef.current?.querySelector('.vortex-composer-input:not([disabled])')?.focus({ preventScroll: true });
+        }
+        setFocusRequest(null);
+    }, [focusRequest, activeChat?.id, isMobile, showChat]);
 
     // The sidebar updates its own list, but a selected chat must also refresh:
     // newly invited members and admin changes should appear without reopening it.
@@ -43,7 +52,10 @@ function AccountChatScreen({ user }) {
         return () => window.removeEventListener('resize', handleResize);
     }, []);
 
-    const handleSelectChat = chat => dispatch({ type: 'select-chat', chat });
+    const handleSelectChat = (chat, { focusComposer = false } = {}) => {
+        if (focusComposer) setFocusRequest({ id: chat.id });
+        dispatch({ type: 'select-chat', chat });
+    };
     const handleBack = () => dispatch({ type: 'back' });
 
     if (!isMobile) {
@@ -52,7 +64,7 @@ function AccountChatScreen({ user }) {
                 <div class="vortex-workspace-sidebar">
                     <Sidebar user={user} activeChat={activeChat} onSelectChat={handleSelectChat} />
                 </div>
-                <div class="vortex-workspace-main">
+                <div ref={chatPaneRef} class="vortex-workspace-main">
                     <ChatWindow chat={activeChat} user={user} onBack={handleBack} isMobile={false} />
                 </div>
             </div>
@@ -64,7 +76,7 @@ function AccountChatScreen({ user }) {
             <div style={{ width: '100%', height: '100%', display: showChat ? 'none' : 'flex', position: 'absolute', top: 0, left: 0, zIndex: 10 }}>
                 <Sidebar user={user} activeChat={activeChat} onSelectChat={handleSelectChat} />
             </div>
-            <div style={{ width: '100%', height: '100%', display: showChat ? 'flex' : 'none', position: 'absolute', top: 0, left: 0, zIndex: 20 }}>
+            <div ref={chatPaneRef} style={{ width: '100%', height: '100%', display: showChat ? 'flex' : 'none', position: 'absolute', top: 0, left: 0, zIndex: 20 }}>
                 <ChatWindow chat={activeChat} user={user} onBack={handleBack} isMobile={true} />
             </div>
         </div>

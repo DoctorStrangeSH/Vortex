@@ -205,6 +205,29 @@ try {
     await sendMessage(pageB, secondMessage);
     await waitForMessage(pageA, secondMessage);
 
+    // Only an existing local conversation can open from the search box with Enter.
+    // Searching the latest message must not create an account lookup result or send anything.
+    const localSearch = pageA.getByRole('textbox', { name: 'Поиск чатов и людей' });
+    await localSearch.fill('отправки без сети');
+    const existingBob = pageA.getByRole('button', { name: 'Открыть чат Vortex Bob' });
+    await existingBob.waitFor({ state: 'visible' });
+    await localSearch.press('ArrowDown');
+    assert.equal(await existingBob.evaluate(el => document.activeElement === el), true);
+    await localSearch.fill('отправки без сети');
+    await localSearch.press('Enter');
+    assert.equal(await localSearch.inputValue(), '');
+    await pageA.waitForFunction(() => document.activeElement?.classList.contains('vortex-composer-input'));
+    const composer = pageA.getByRole('textbox', { name: 'Текст сообщения' });
+    assert.equal(await composer.inputValue(), '');
+    const keyboardReply = `Ответ с клавиатуры ${unique}`;
+    await pageA.keyboard.type(keyboardReply);
+    await pageA.keyboard.press('Enter');
+    await waitForMessage(pageB, keyboardReply);
+    await localSearch.fill('несуществующий диалог');
+    await localSearch.press('Escape');
+    assert.equal(await localSearch.inputValue(), '');
+    assert.equal(await localSearch.evaluate(el => document.activeElement === el), true);
+
     await pageA.getByText('Переписки', { exact: true }).waitFor({ state: 'visible' });
     await queueStatus(pageA).waitFor({ state: 'hidden' });
     assert.equal(await pageA.getByText('В очереди отправки', { exact: true }).count(), 0,
@@ -390,7 +413,7 @@ try {
     assert.deepEqual(pageErrors, [], 'real authenticated ChatScreen must have no uncaught browser errors');
     console.log('Authenticated ChatScreen Emulator E2E passed:', {
         users: 2,
-        realtimeMessages: 2,
+        realtimeMessages: 3,
         offlineDelivery: 'queued -> reconnected -> one persisted Firestore message',
         offlineSenderReopen: 'closed offline -> fresh tab after reconnect -> delivered once',
         navigation: 'sidebar -> chat -> back',

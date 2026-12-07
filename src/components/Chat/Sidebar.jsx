@@ -42,6 +42,8 @@ export function Sidebar({ user, activeChat, onSelectChat }) {
     const [pinnedChats, setPinnedChats] = useState(() => readLocalIds(pinnedChatsKey));
     const [showHiddenChats, setShowHiddenChats] = useState(false);
     const [chatOptionsId, setChatOptionsId] = useState(null);
+    const searchInputRef = useRef(null);
+    const chatListRef = useRef(null);
     const searchTimeoutRef = useRef(null);
     const searchRequestRef = useRef(null);
     if (!searchRequestRef.current) searchRequestRef.current = createSearchRequestTracker();
@@ -146,10 +148,10 @@ export function Sidebar({ user, activeChat, onSelectChat }) {
         finally { setCreatingSearchId(null); }
     };
 
-    const openChat = (chat) => {
+    const openChat = (chat, focusComposer = false) => {
         setChatOptionsId(null);
         handleGlobalSearch('');
-        onSelectChat(chat);
+        onSelectChat(chat, { focusComposer });
     };
 
     const toggleHidden = (chatId) => {
@@ -173,6 +175,23 @@ export function Sidebar({ user, activeChat, onSelectChat }) {
     const visibleChats = orderPinnedChats(filterChats(chats.filter(c => !hiddenChats.includes(c.id)), globalSearch, chat => getChatData(chat).name), pinnedChats);
     const hiddenAvailable = chats.filter(c => hiddenChats.includes(c.id));
 
+    const handleSearchKey = event => {
+        if (event.isComposing || event.keyCode === 229) return;
+        if (event.key === 'Escape' && globalSearch) {
+            event.preventDefault();
+            handleGlobalSearch('');
+            return;
+        }
+        if (chatsState !== 'ready' || !globalSearch.trim() || !visibleChats.length) return;
+        if (event.key === 'Enter' && visibleChats.length === 1) {
+            event.preventDefault();
+            openChat(visibleChats[0], true);
+        } else if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            chatListRef.current?.querySelector('.vortex-chat-open')?.focus();
+        }
+    };
+
     return (
         <div class="vortex-sidebar" style={st.container}>
             <div class="vortex-sidebar-header" style={st.header}>
@@ -183,8 +202,8 @@ export function Sidebar({ user, activeChat, onSelectChat }) {
             <div style={st.searchContainer}>
                 <div style={st.searchWrapper}>
                     <span class="vortex-search-glyph" style={st.searchIcon}><Icon name="search" size={17}/></span>
-                    <input value={globalSearch} onInput={e => handleGlobalSearch(e.target.value)} onKeyDown={e => { if (e.key === 'Escape') { handleGlobalSearch(''); e.currentTarget.blur(); } }} placeholder="Поиск чатов и людей" aria-label="Поиск чатов и людей" class="vortex-search" style={{...st.searchInput, paddingRight: globalSearch ? '2.3rem' : '0.75rem'}} />
-                    {globalSearch && <button type="button" aria-label="Очистить поиск" title="Очистить поиск" style={st.clearSearch} onClick={() => handleGlobalSearch('')}>×</button>}
+                    <input ref={searchInputRef} value={globalSearch} onInput={e => handleGlobalSearch(e.target.value)} onKeyDown={handleSearchKey} placeholder="Поиск чатов и людей" aria-label="Поиск чатов и людей" class="vortex-search" style={{...st.searchInput, paddingRight: globalSearch ? '2.3rem' : '0.75rem'}} />
+                    {globalSearch && <button type="button" aria-label="Очистить поиск" title="Очистить поиск" style={st.clearSearch} onClick={() => { handleGlobalSearch(''); searchInputRef.current?.focus(); }}>×</button>}
                 </div>
                 {showGlobalResults && (
                     <div style={st.results} role="region" aria-label="Результаты поиска">
@@ -201,8 +220,9 @@ export function Sidebar({ user, activeChat, onSelectChat }) {
                 )}
             </div>
 
-            <div class="vortex-sidebar-section-title">Переписки</div>
-            <div class="vortex-chat-list" style={st.chatList} aria-label="Список переписок">
+            {chatsState === 'ready' && globalSearch.trim() && visibleChats.length === 1 && <div class="vortex-sidebar-section-title"><kbd>Enter</kbd> — открыть и ответить</div>}
+            <div class="vortex-sidebar-section-title">Переписки{chatsState === 'ready' && globalSearch.trim() && <span aria-live="polite"> · {visibleChats.length}</span>}</div>
+            <div ref={chatListRef} class="vortex-chat-list" style={st.chatList} aria-label="Список переписок">
                 {chatsState === 'loading' ? (
                     <div class="vortex-chat-list-notice" role="status"><div class="vortex-chat-list-loader" aria-hidden="true" /><p>Загружаем переписки…</p></div>
                 ) : chatsState === 'error' ? (
@@ -225,7 +245,7 @@ export function Sidebar({ user, activeChat, onSelectChat }) {
                     const active = activeChat?.id === chat.id;
                     return (
                         <div key={chat.id} class={`vortex-chat-item${active ? ' is-active' : ''}`} style={st.chatItem}>
-                            <button type="button" class="vortex-chat-open" aria-label={`Открыть чат ${name}`} aria-current={active ? "true" : undefined} onClick={() => openChat(chat)}>
+                            <button type="button" class="vortex-chat-open" aria-label={`Открыть чат ${name}`} aria-current={active ? "true" : undefined} onClick={event => openChat(chat, event.detail === 0)}>
                                 <span class="vortex-chat-avatar" style={{...st.chatAvatar, background: color}}>{name.charAt(0).toUpperCase()}</span>
                                 <span style={st.chatInfo}>
                                     <span class="vortex-chat-name" style={st.chatName}>
