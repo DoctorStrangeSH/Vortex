@@ -12,6 +12,7 @@
         "preview": "vite preview",
         "deploy": "vite build && gh-pages -d dist",
         "test:auth": "firebase emulators:exec --project demo-vortex --only auth \"node --test tests/authEmulator.test.js\"",
+        "test:e2e:offline-screen": "firebase emulators:exec --project demo-vortex --only auth,firestore,storage \"node tests/browser/chat-screen-emulator.smoke.mjs --built\"",
         "test:e2e:chat": "firebase emulators:exec --project demo-vortex --only auth,firestore,storage \"node tests/browser/chat-screen-emulator.smoke.mjs\""
     },
     "dependencies": {
