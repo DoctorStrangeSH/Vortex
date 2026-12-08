@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync } from 'node:fs';
+import { spawn, execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { once } from 'node:events';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
@@ -16,24 +18,48 @@ async function capture(page, name) {
 
 const port = 4192;
 const origin = `http://127.0.0.1:${port}`;
-const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], {
-    stdio: 'pipe',
-    env: {
-        ...process.env,
-        VITE_APP_ENV: 'staging',
-        VITE_USE_FIREBASE_EMULATORS: 'true',
-        VITE_FIREBASE_API_KEY: 'demo-api-key',
-        VITE_FIREBASE_AUTH_DOMAIN: 'demo-vortex.firebaseapp.com',
-        VITE_FIREBASE_PROJECT_ID: 'demo-vortex',
-        VITE_FIREBASE_STORAGE_BUCKET: 'demo-vortex.appspot.com',
-        VITE_FIREBASE_MESSAGING_SENDER_ID: '1234567890',
-        VITE_FIREBASE_APP_ID: '1:1234567890:web:demo-vortex'
-    }
-});
+const built = process.argv.includes('--built');
+const appPath = built ? '/Vortex/' : '/tests/browser/chat-screen-emulator.html';
+const demoEnv = {
+    ...process.env,
+    GITHUB_PAGES: 'true',
+    VITE_APP_ENV: 'staging',
+    VITE_USE_FIREBASE_EMULATORS: 'true',
+    VITE_FIREBASE_API_KEY: 'demo-api-key',
+    VITE_FIREBASE_AUTH_DOMAIN: 'demo-vortex.firebaseapp.com',
+    VITE_FIREBASE_PROJECT_ID: 'demo-vortex',
+    VITE_FIREBASE_STORAGE_BUCKET: 'demo-vortex.appspot.com',
+    VITE_FIREBASE_MESSAGING_SENDER_ID: '1234567890',
+    VITE_FIREBASE_APP_ID: '1:1234567890:web:demo-vortex'
+};
+const vite = 'node_modules/vite/bin/vite.js';
+const builtDir = built ? mkdtempSync(join(tmpdir(), 'vortex-offline-preview-')) : null;
+if (builtDir) {
+    process.on('exit', () => rmSync(builtDir, { recursive: true, force: true }));
+    execFileSync(process.execPath, [vite, 'build', '--outDir', builtDir], { env: demoEnv, stdio: 'inherit' });
+}
 let browser;
 let serverOutput = '';
-server.stdout.on('data', chunk => { serverOutput += chunk.toString(); });
-server.stderr.on('data', chunk => { serverOutput += chunk.toString(); });
+const startServer = () => {
+    const child = spawn(process.execPath, [vite, ...(built ? ['preview', '--outDir', builtDir] : []), '--host', '127.0.0.1', '--port', String(port), '--strictPort'], {
+        stdio: 'pipe', env: { ...demoEnv, GITHUB_PAGES: built ? 'true' : 'false' }
+    });
+    child.stdout.on('data', chunk => { serverOutput += chunk.toString(); });
+    child.stderr.on('data', chunk => { serverOutput += chunk.toString(); });
+    return child;
+};
+let server = startServer();
+async function waitForServer() {
+    for (let attempt = 0; attempt < 60; attempt++) {
+        if (server.exitCode !== null) throw new Error('Vite exited before ChatScreen E2E');
+        try {
+            const response = await fetch(`${origin}${appPath}`);
+            if (response.ok) return;
+        } catch { /* Wait for preview startup. */ }
+        await delay(250);
+    }
+    throw new Error(`Vite fixture did not become ready: ${serverOutput || '(no output)'}`);
+}
 
 const unique = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 const usernameSuffix = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
@@ -139,16 +165,7 @@ async function assertResponsiveShell(page, width, height = 900) {
 }
 
 try {
-    let ready = false;
-    for (let attempt = 0; attempt < 60; attempt++) {
-        if (server.exitCode !== null) throw new Error('Vite exited before ChatScreen E2E');
-        try {
-            const response = await fetch(`${origin}/tests/browser/chat-screen-emulator.html`);
-            if (response.ok) { ready = true; break; }
-        } catch { /* Wait for Vite startup. */ }
-        await delay(250);
-    }
-    assert.ok(ready, `Vite fixture did not become ready: ${serverOutput || '(no output)'}`);
+    await waitForServer();
 
     const browserPath = process.env.VORTEX_CHROMIUM_PATH;
     const browserBinary = browserPath
@@ -191,8 +208,8 @@ try {
     await contextA.route(/^https:\/\//, route => route.abort());
     await pageB.route(/^https:\/\//, route => route.abort());
 
-    await pageA.goto(`${origin}/tests/browser/chat-screen-emulator.html`, { waitUntil: 'domcontentloaded' });
-    await pageB.goto(`${origin}/tests/browser/chat-screen-emulator.html`, { waitUntil: 'domcontentloaded' });
+    await pageA.goto(`${origin}${appPath}`, { waitUntil: 'domcontentloaded' });
+    await pageB.goto(`${origin}${appPath}`, { waitUntil: 'domcontentloaded' });
     await Promise.all([waitForApp(pageA), waitForApp(pageB)]);
     await capture(pageA, '01-vortex-login.png');
 
@@ -298,20 +315,61 @@ try {
     assert.equal(await recoveredBubble.count(), 0, 'message cannot arrive before the sender opens another tab');
     pageA = await contextA.newPage();
     watchSender(pageA);
-    await pageA.goto(`${origin}/tests/browser/chat-screen-emulator.html`, { waitUntil: 'domcontentloaded' });
+    await pageA.goto(`${origin}${appPath}`, { waitUntil: 'domcontentloaded' });
     await pageA.getByRole('button', { name: new RegExp(`Открыть чат ${bob.name}`) }).click({ timeout: 20000 });
     await recoveredBubble.waitFor({ state: 'visible', timeout: 30000 });
     await queueStatus(pageA).waitFor({ state: 'hidden', timeout: 30000 });
     assert.equal(await recoveredBubble.count(), 1, 'reopened sender tab must deliver exactly one queued message');
     await waitForMessage(pageA, reopenMessage);
 
+    if (built) {
+        // Keep the sender tab open and actually navigate while disconnected.
+        await pageA.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+        const fallbackMessage = `Из очереди после офлайн-экрана ${unique}`;
+        const fallbackDelivery = messageBubble(pageB, fallbackMessage);
+        senderNetworkPaused = true;
+        try {
+            await contextA.setOffline(true);
+            await submitOfflineMessage(pageA, fallbackMessage);
+            // Playwright's offline override reaches the page but a service worker
+            // may still use the network. Stop the static server to model a real
+            // navigation failure without touching the background emulator.
+            const stopped = once(server, 'exit');
+            server.kill('SIGTERM');
+            await stopped;
+            await pageA.reload({ waitUntil: 'domcontentloaded' });
+            await pageA.getByRole('heading', { name: 'Пока нет связи' }).waitFor({ state: 'visible' });
+            assert.equal(await fallbackDelivery.count(), 0, 'recipient cannot see the queued message while sender is offline');
+            await Promise.all([
+                pageA.waitForEvent('domcontentloaded'),
+                pageA.getByRole('button', { name: 'Попробовать снова' }).click()
+            ]);
+            await pageA.getByRole('heading', { name: 'Пока нет связи' }).waitFor({ state: 'visible' });
+            assert.deepEqual(await pageA.evaluate(() => caches.keys()), [], 'offline screen does not use Cache Storage');
+        } finally {
+            if (server.signalCode || server.exitCode !== null) server = startServer();
+            await waitForServer();
+            await contextA.setOffline(false);
+        }
+        await pageA.locator('.vortex-sidebar').waitFor({ state: 'visible', timeout: 20000 });
+        senderNetworkPaused = false;
+        await fallbackDelivery.waitFor({ state: 'visible', timeout: 30000 });
+        await pageB.reload({ waitUntil: 'domcontentloaded' });
+        await bobChat.click({ timeout: 20000 });
+        await fallbackDelivery.waitFor({ state: 'visible', timeout: 20000 });
+        assert.equal(await fallbackDelivery.count(), 1, 'reconnection delivers once, including after recipient reload');
+        console.log('Built offline navigation passed: retry offline, automatic recovery and one persisted delivery.');
+        assert.deepEqual(pageErrors, [], 'built offline navigation must have no uncaught browser errors');
+        await contextA.close();
+        await contextB.close();
+    } else {
     // RC-P09 companion: the real Firebase SDK and queue must handle two
     // sender tabs sharing one account and browser storage, not a fake delivery sink.
     const tabMessages = [`Из первой вкладки ${unique}`, `Из второй вкладки ${unique}`];
     const senderTab2 = await contextA.newPage();
     watchSender(senderTab2);
     try {
-        await senderTab2.goto(`${origin}/tests/browser/chat-screen-emulator.html`, { waitUntil: 'domcontentloaded' });
+        await senderTab2.goto(`${origin}${appPath}`, { waitUntil: 'domcontentloaded' });
         await senderTab2.getByRole('button', { name: `Открыть чат ${bob.name}` }).click({ timeout: 20000 });
         await waitForMessage(senderTab2, reopenMessage);
         senderNetworkPaused = true;
@@ -552,6 +610,7 @@ try {
 
     await contextA.close();
     await contextB.close();
+    }
 } finally {
     await browser?.close();
     server.kill('SIGTERM');
