@@ -78,6 +78,12 @@ The automated browser test `tests/browser/offline-queue.smoke.mjs` uses real Chr
 
 **Acceptance boundary:** AUTO-23 verifies client queue behavior and the test model's idempotent sink. It does not prove Firestore transaction behavior, Firebase Auth session continuity, Firestore Security Rules for the real message write, actual remote delivery, or server-side duplicate prevention. Keep RC-P07 open until a real Firebase-backed test is observed and recorded. Do not change production data or use a real work chat.
 
+## A.7. Доставка из двух вкладок в Firebase Emulator (08.12.2026)
+
+Сценарий в `tests/browser/chat-screen-emulator.smoke.mjs` дополняет AUTO-23. Отправитель открывает две вкладки в одном профиле, получатель работает в независимом профиле. В офлайне каждая вкладка добавляет своё сообщение в очередь. Получатель не видит ни одного до восстановления сети. После reconnect обе очереди пустеют, а после перезагрузки у получателя остаётся ровно по одной копии каждого сообщения.
+
+Здесь используются штатный клиент Vortex и эмуляторы Firebase Auth, Firestore и Storage, а не заглушка доставки. На опубликованный сайт и отдельный Firebase staging этот результат не распространяется; ручные RC-P07–P10 остаются открытыми.
+
 ## B. Разрешённая ручная smoke-проверка на текущем Production
 
 **Граница безопасности:** только два добровольных тестовых аккаунта и специально созданные временные тестовые чаты; без чувствительных данных. Не выполнять нагрузочные тесты, миграции, чужие access-denial проверки, mass deletion, изменение Firebase Rules/тарифа/Storage. Для security-negative, destructive и migration test используйте Firebase Emulator/отдельный staging.
