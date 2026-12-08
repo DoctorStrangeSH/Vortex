@@ -3,6 +3,7 @@ import { Sidebar } from './Sidebar';
 import { ChatWindow } from './ChatWindow';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../../services/firebase';
+import { createChatDrafts } from '../../services/chatDrafts.js';
 import { createChatScreenState, reduceChatScreenState } from '../../services/chatScreenState.js';
 
 export function ChatScreen({ user }) {
@@ -19,6 +20,13 @@ function AccountChatScreen({ user }) {
     );
     const { activeChat, isMobile, showChat } = navigation;
     const chatPaneRef = useRef(null);
+    const [drafts] = useState(() => {
+        let storage = null;
+        try { storage = window.sessionStorage; } catch { /* In-memory fallback. */ }
+        return createChatDrafts(user.uid, storage);
+    });
+    const [, setDraftRevision] = useState(0);
+    const onDraftChange = () => setDraftRevision(version => version + 1);
     const [focusRequest, setFocusRequest] = useState(null);
     useEffect(() => {
         if (!focusRequest) return;
@@ -62,10 +70,10 @@ function AccountChatScreen({ user }) {
         return (
             <div class="vortex-workspace">
                 <div class="vortex-workspace-sidebar">
-                    <Sidebar user={user} activeChat={activeChat} onSelectChat={handleSelectChat} />
+                    <Sidebar user={user} activeChat={activeChat} onSelectChat={handleSelectChat} drafts={drafts} />
                 </div>
                 <div ref={chatPaneRef} class="vortex-workspace-main">
-                    <ChatWindow chat={activeChat} user={user} onBack={handleBack} isMobile={false} />
+                    <ChatWindow chat={activeChat} user={user} onBack={handleBack} drafts={drafts} onDraftChange={onDraftChange} isMobile={false} />
                 </div>
             </div>
         );
@@ -74,10 +82,10 @@ function AccountChatScreen({ user }) {
     return (
         <div class="vortex-workspace vortex-workspace-mobile">
             <div style={{ width: '100%', height: '100%', display: showChat ? 'none' : 'flex', position: 'absolute', top: 0, left: 0, zIndex: 10 }}>
-                <Sidebar user={user} activeChat={activeChat} onSelectChat={handleSelectChat} />
+                <Sidebar user={user} activeChat={activeChat} onSelectChat={handleSelectChat} drafts={drafts} />
             </div>
             <div ref={chatPaneRef} style={{ width: '100%', height: '100%', display: showChat ? 'flex' : 'none', position: 'absolute', top: 0, left: 0, zIndex: 20 }}>
-                <ChatWindow chat={activeChat} user={user} onBack={handleBack} isMobile={true} />
+                <ChatWindow chat={activeChat} user={user} onBack={handleBack} drafts={drafts} onDraftChange={onDraftChange} isMobile={true} />
             </div>
         </div>
     );

@@ -381,6 +381,24 @@ try {
     await pageA.keyboard.press('Escape');
     await messageMenu.waitFor({ state: 'hidden' });
 
+    const draftText = `Черновик на потом ${unique}`;
+    const draftField = pageA.getByRole('textbox', { name: 'Текст сообщения' });
+    await draftField.fill(draftText);
+    await pageA.locator('.vortex-bubble-own').filter({ hasText: firstMessage }).click({ button: 'right' });
+    await pageA.getByRole('menuitem', { name: /Редактировать/ }).click();
+    const editField = pageA.getByRole('textbox', { name: 'Редактировать сообщение' });
+    assert.equal(await editField.inputValue(), firstMessage);
+    await editField.fill('Не сохранять эту правку');
+    await editField.press('Escape');
+    assert.equal(await draftField.inputValue(), draftText, 'canceling edit must restore the unrelated unsent draft');
+
+    await pageA.reload({ waitUntil: 'domcontentloaded' });
+    const draftChat = pageA.getByRole('button', { name: `Открыть чат ${bob.name}` });
+    await draftChat.getByText('Черновик', { exact: true }).waitFor({ state: 'visible' });
+    await draftChat.click();
+    assert.equal(await draftField.inputValue(), draftText, 'draft survives reloading the same tab');
+    assert.equal(await messageBubble(pageB, draftText).count(), 0, 'draft is never sent to the recipient');
+
     // Exercise the actual ChatScreen mobile navigation and breakpoint transitions.
     const aliceChat = pageA.getByRole('button', { name: new RegExp(`Открыть чат ${bob.name}`) });
     await pageA.setViewportSize({ width: 375, height: 812 });
@@ -395,7 +413,7 @@ try {
     await pageA.getByRole('button', { name: 'Назад к списку чатов' }).waitFor({ state: 'visible' });
     const mobileComposer = pageA.getByRole('textbox', { name: 'Текст сообщения' });
     await pageA.waitForFunction(() => document.activeElement?.classList.contains('vortex-composer-input'));
-    assert.equal(await mobileComposer.inputValue(), '');
+    assert.equal(await mobileComposer.inputValue(), draftText, 'back, reopening and viewport changes preserve the draft');
     assert.equal(await mobileSearch.isVisible(), false);
     await pageA.getByRole('button', { name: 'Назад к списку чатов' }).click();
     await mobileSearch.waitFor({ state: 'visible' });
@@ -421,6 +439,8 @@ try {
     await pageA.getByRole('button', { name: new RegExp(`Открыть чат ${alice.name}`) }).click();
     await waitForMessage(pageA, firstMessage);
     await waitForMessage(pageA, secondMessage);
+    assert.equal(await draftField.inputValue(), '', 'Bob must not see the draft Alice left in this same tab');
+    assert.equal(await pageA.getByText('Черновик', { exact: true }).count(), 0);
 
     assert.deepEqual(pageErrors, [], 'real authenticated ChatScreen must have no uncaught browser errors');
     console.log('Authenticated ChatScreen Emulator E2E passed:', {
