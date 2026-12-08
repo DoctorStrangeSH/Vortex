@@ -46,7 +46,7 @@ import { buildVirtualChatRows } from '../../services/virtualChatRows.js';
 import { findPinnedInHistory } from '../../services/pinnedHistory.js';
 import { canRestoreReadingAnchor, getVisibleReadingAnchor, getRememberedReadingPosition, rememberReadingPosition, loadReadingPositions, saveReadingPositions } from '../../services/chatReadingPosition.js';
 
-export function ChatWindow({ chat, user, onBack, isMobile }) {
+export function ChatWindow({ chat, user, onBack, isMobile, drafts, onDraftChange }) {
     // Opt-in preview; the classic feed remains the default until interaction QA.
     const [virtualEnabled] = useState(() => new URLSearchParams(window.location.search).get('virtualChat') === '1');
     const [virtualNavigation, setVirtualNavigation] = useState(null);
@@ -64,8 +64,14 @@ export function ChatWindow({ chat, user, onBack, isMobile }) {
     const loadingOlderRef = useRef(false);
     const activeChatIdRef = useRef(null);
     const activeSubscriptionRef = useRef(null);
-    const [text, setText] = useState('');
-    const [editingMessage, setEditingMessage] = useState(null);
+    const [edit, setEditingMessage] = useState(null);
+    const editingMessage = edit && edit.chatId === chat?.id ? edit : null;
+    const draft = drafts.get(chat?.id);
+    const text = editingMessage?.text ?? draft?.text ?? '';
+    const setText = (value) => {
+        if (editingMessage) setEditingMessage({ ...editingMessage, text: value });
+        else if (drafts.set(chat?.id, value)) onDraftChange();
+    };
     const [otherStatus, setOtherStatus] = useState({ isOnline: false, lastSeen: null });
     const [contextMenu, setContextMenu] = useState(null);
     const contextMenuTriggerRef = useRef(null);
@@ -112,7 +118,6 @@ export function ChatWindow({ chat, user, onBack, isMobile }) {
     const initialScrollDoneRef = useRef(false);
     const readAttemptIdsRef = useRef(new Set());
     const markVisibleAsReadRef = useRef(null);
-    const retryingSubscriptionRef = useRef(false);
     const readingPositionsRef = useRef(null);
     if (readingPositionsRef.current === null) {
         let storage = null;
@@ -232,8 +237,6 @@ export function ChatWindow({ chat, user, onBack, isMobile }) {
         shouldAutoScroll.current = true;
         setShowJumpToLatest(false);
         setNewIncomingCount(0);
-        if (!retryingSubscriptionRef.current) setText('');
-        retryingSubscriptionRef.current = false;
         setEditingMessage(null);
         sendingRef.current = false;
         setSending(false);
@@ -517,9 +520,9 @@ export function ChatWindow({ chat, user, onBack, isMobile }) {
                 if (!navigator.onLine) throw new Error('Редактирование требует подключения к интернету');
                 await messageService.editMessage(targetChatId, editingMessage.id, finalText);
             }
+            if (!isEditing && drafts.clearIfCurrent(targetChatId, draft)) onDraftChange();
             if (activeSubscriptionRef.current === sendSubscriptionToken) {
-                setText(current => current === finalText ? '' : current);
-                if (isEditing) setEditingMessage(null);
+                if (isEditing) setEditingMessage(current => current === editingMessage ? null : current);
                 // The queue panel already exposes pending/failed status. A
                 // persistent submit notice would outlive the Firestore acknowledgement.
                 setSendNotice(isEditing ? 'Изменения сохранены' : '');
@@ -641,8 +644,7 @@ export function ChatWindow({ chat, user, onBack, isMobile }) {
         restoreContextMenuFocus();
     };
     const handleEdit = (messageId, oldText) => {
-        setEditingMessage({ id: messageId, text: oldText });
-        setText(oldText);
+        setEditingMessage({ chatId: chat.id, id: messageId, text: oldText });
         setContextMenu(null);
         restoreContextMenuFocus('composer');
     };
@@ -661,11 +663,16 @@ export function ChatWindow({ chat, user, onBack, isMobile }) {
     };
     const handleReply = (messageId) => {
         const msg = messages.find(m => m.id === messageId);
-        if (msg) setText(`@${msg.senderName || 'пользователь'} `);
+        if (msg) {
+            setEditingMessage(null);
+            const mention = `@${msg.senderName || 'пользователь'} `;
+            const currentDraft = draft?.text ?? '';
+            if (!currentDraft.startsWith(mention) && drafts.set(chat.id, mention + currentDraft)) onDraftChange();
+        }
         setContextMenu(null);
         restoreContextMenuFocus('composer');
     };
-    const cancelEdit = () => { setEditingMessage(null); setText(''); };
+    const cancelEdit = () => setEditingMessage(null);
 
     // Реакции
     const handleDoubleClick = (data) => setShowReactions(data);
@@ -988,7 +995,7 @@ export function ChatWindow({ chat, user, onBack, isMobile }) {
 
             {messageLoadError && <div role="alert" style={{ padding: '12px 16px', color: 'var(--text-primary)', background: 'var(--bg-secondary)', display: 'flex', gap: '12px', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' }}>
                 Не удалось загрузить сообщения. Проверьте подключение и попробуйте снова.
-                <button type="button" onClick={() => { retryingSubscriptionRef.current = true; setSubscriptionRetry(count => count + 1); }} style={{ padding: '7px 12px', borderRadius: '9px', cursor: 'pointer' }}>Повторить</button>
+                <button type="button" onClick={() => setSubscriptionRetry(count => count + 1)} style={{ padding: '7px 12px', borderRadius: '9px', cursor: 'pointer' }}>Повторить</button>
             </div>}
             {virtualEnabled && !messagesLoading && !messageLoadError && messages.length > 0 ? <>
                 {hasOlderMessages && <button type="button" disabled={olderMessagesLoading} onClick={loadOlderMessages} style={{ display: 'block', margin: '5px auto', padding: '7px 14px', borderRadius: '12px', cursor: 'pointer' }}>

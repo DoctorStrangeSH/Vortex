@@ -20,7 +20,7 @@ const readLocalIds = key => {
     catch { return []; }
 };
 
-export function Sidebar({ user, activeChat, onSelectChat }) {
+export function Sidebar({ user, activeChat, onSelectChat, drafts }) {
     const [chats, setChats] = useState([]);
     const [chatsState, setChatsState] = useState('loading');
     const [chatsRetry, setChatsRetry] = useState(0);
@@ -243,6 +243,8 @@ export function Sidebar({ user, activeChat, onSelectChat }) {
                     const { name } = getChatData(chat);
                     const color = getAvatarColor(name);
                     const active = activeChat?.id === chat.id;
+                    const hasDraft = Boolean(drafts?.get(chat.id)?.text.trim());
+                    const preview = hasDraft ? 'Черновик' : chat.lastMessage || 'Нет сообщений';
                     return (
                         <div key={chat.id} class={`vortex-chat-item${active ? ' is-active' : ''}`} style={st.chatItem}>
                             <button type="button" class="vortex-chat-open" aria-label={`Открыть чат ${name}`} aria-current={active ? "true" : undefined} onClick={event => openChat(chat, event.detail === 0)}>
@@ -253,7 +255,7 @@ export function Sidebar({ user, activeChat, onSelectChat }) {
                                         {chat.isChannel ? <Icon name="broadcast" size={14} /> : chat.type === 'group' ? <Icon name="users" size={14} /> : null}
                                         <span>{name}</span>
                                     </span>
-                                    <span class="vortex-chat-last" style={st.chatLast} title={chat.lastMessage || 'Нет сообщений'}>{chat.lastMessage || 'Нет сообщений'}</span>
+                                    <span class="vortex-chat-last" style={hasDraft ? { ...st.chatLast, color: 'var(--text-primary)', fontWeight: 650 } : st.chatLast} title={preview}>{preview}</span>
                                 </span>
                                 <span class="vortex-chat-time" style={st.chatTime}>{formatChatTime(chat.lastMessageTime)}</span>
                             </button>
