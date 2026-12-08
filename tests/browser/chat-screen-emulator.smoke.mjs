@@ -296,6 +296,45 @@ try {
     assert.equal(await recoveredBubble.count(), 1, 'reopened sender tab must deliver exactly one queued message');
     await waitForMessage(pageA, reopenMessage);
 
+    // RC-P09 companion: the real Firebase SDK and queue must handle two
+    // sender tabs sharing one account and browser storage, not a fake delivery sink.
+    const tabMessages = [`Из первой вкладки ${unique}`, `Из второй вкладки ${unique}`];
+    const senderTab2 = await contextA.newPage();
+    watchSender(senderTab2);
+    try {
+        await senderTab2.goto(`${origin}/tests/browser/chat-screen-emulator.html`, { waitUntil: 'domcontentloaded' });
+        await senderTab2.getByRole('button', { name: `Открыть чат ${bob.name}` }).click({ timeout: 20000 });
+        await waitForMessage(senderTab2, reopenMessage);
+        senderNetworkPaused = true;
+        try {
+            await contextA.setOffline(true);
+            await Promise.all([
+                submitOfflineMessage(pageA, tabMessages[0]),
+                submitOfflineMessage(senderTab2, tabMessages[1])
+            ]);
+            for (const text of tabMessages) {
+                assert.equal(await messageBubble(pageB, text).count(), 0, 'recipient must see neither message until reconnect');
+            }
+        } finally {
+            await contextA.setOffline(false);
+        }
+
+        for (const text of tabMessages) {
+            await messageBubble(pageB, text).waitFor({ state: 'visible', timeout: 30000 });
+        }
+        await Promise.all([pageA, senderTab2].map(page => queueStatus(page).waitFor({ state: 'hidden', timeout: 30000 })));
+        await pageB.reload({ waitUntil: 'domcontentloaded' });
+        await bobChat.click({ timeout: 20000 });
+        for (const text of tabMessages) {
+            const received = messageBubble(pageB, text);
+            await received.waitFor({ state: 'visible', timeout: 15000 });
+            assert.equal(await received.count(), 1, 'each tab must produce exactly one persisted message');
+        }
+    } finally {
+        senderNetworkPaused = false;
+        await senderTab2.close();
+    }
+
     // On desktop, selecting a chat keeps the split view visible. When the viewport
     // first crosses into mobile, ChatScreen intentionally returns to the sidebar;
     // reopen the conversation through its real mobile navigation before measuring.
@@ -456,6 +495,7 @@ try {
         users: 2,
         realtimeMessages: 3,
         offlineDelivery: 'queued -> reconnected -> one persisted Firestore message',
+        offlineMultiTab: 'two sender tabs queued offline; two messages persisted once each',
         offlineSenderReopen: 'closed offline -> fresh tab after reconnect -> delivered once',
         navigation: 'sidebar -> chat -> back; mobile keyboard search -> composer -> back',
         viewports: [320, 375, 390, 768, 769, 1024, 1440],
