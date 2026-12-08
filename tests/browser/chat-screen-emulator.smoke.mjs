@@ -161,6 +161,7 @@ try {
     const pageB = await contextB.newPage();
     const pageErrors = [];
     let senderNetworkPaused = false;
+    let concurrentOutboxDrain = false;
     pageB.on('pageerror', error => pageErrors.push(`B pageerror: ${error.message}`));
     // External HTTPS requests are deliberately aborted below so the E2E stays
     // isolated from third-party services. Chromium reports those intentional
@@ -171,7 +172,15 @@ try {
             if (message.type() !== 'error' || message.text().includes('net::ERR_FAILED')) return;
             // Deliberate disconnection interrupts the sender's active Firestore stream.
             if (senderNetworkPaused && message.text().includes('net::ERR_INTERNET_DISCONNECTED')) return;
-            pageErrors.push(`A console: ${message.text()}`);
+            const resource = message.location().url;
+            // Under competing retries Firestore may reject a redundant Commit.
+            // Only tolerate the transport-level conflict during the two-tab
+            // drain; the test still requires both exact records after reload.
+            if (concurrentOutboxDrain
+                && resource.startsWith('http://127.0.0.1:8080/')
+                && resource.split('?')[0].endsWith(':commit')
+                && message.text().includes('status of 409 (Conflict)')) return;
+            pageErrors.push(`A console: ${message.text()} (${resource.split('?')[0]})`);
         });
     };
     watchSender(pageA);
@@ -306,6 +315,7 @@ try {
         await senderTab2.getByRole('button', { name: `Открыть чат ${bob.name}` }).click({ timeout: 20000 });
         await waitForMessage(senderTab2, reopenMessage);
         senderNetworkPaused = true;
+        concurrentOutboxDrain = true;
         try {
             await contextA.setOffline(true);
             await Promise.all([
@@ -332,6 +342,7 @@ try {
         }
     } finally {
         senderNetworkPaused = false;
+        concurrentOutboxDrain = false;
         await senderTab2.close();
     }
 
@@ -478,10 +489,30 @@ try {
     await pageA.getByRole('button', { name: 'Назад к списку чатов' }).click();
     await pageA.setViewportSize({ width: 1024, height: 900 });
 
-    // Switch the same browser session to Bob. Account-keyed ChatScreen must reset selection.
-    await pageA.getByRole('button', { name: 'Открыть меню' }).click();
-    await pageA.getByRole('button', { name: /Выйти из аккаунта/ }).click();
-    await pageA.locator('.vortex-auth-screen').waitFor({ timeout: 15000 });
+    // RC-P10 companion: leave an actual pending send in a shared browser, then
+    // sign out before reconnecting. Bob must not inherit Alice's queue or draft.
+    const queuedByAlice = `Офлайн-сообщение Алисы при смене аккаунта ${unique}`;
+    const controlByBob = `Контрольное сообщение Боба ${unique}`;
+    const receivedFromAlice = messageBubble(pageB, queuedByAlice);
+    const logout = async () => {
+        await pageA.getByRole('button', { name: 'Открыть меню' }).click();
+        await pageA.getByRole('button', { name: /Выйти из аккаунта/ }).click();
+        await pageA.locator('.vortex-auth-screen').waitFor({ timeout: 15000 });
+    };
+
+    // The existing draft is part of the account-isolation test, so keep it
+    // after queuing a separate message using the normal composer.
+    senderNetworkPaused = true;
+    try {
+        await contextA.setOffline(true);
+        await submitOfflineMessage(pageA, queuedByAlice);
+        await draftField.fill(draftText);
+        await logout();
+        assert.equal(await receivedFromAlice.count(), 0, 'pending message must be unsent at sign-out');
+    } finally {
+        await contextA.setOffline(false);
+        senderNetworkPaused = false;
+    }
     await login(pageA, bob);
     await pageA.locator('.vortex-chat-header').waitFor({ state: 'hidden', timeout: 10000 });
     await pageA.getByRole('button', { name: new RegExp(`Открыть чат ${alice.name}`) }).click();
@@ -489,6 +520,20 @@ try {
     await waitForMessage(pageA, secondMessage);
     assert.equal(await draftField.inputValue(), '', 'Bob must not see the draft Alice left in this same tab');
     assert.equal(await pageA.getByText('Черновик', { exact: true }).count(), 0);
+    await queueStatus(pageA).waitFor({ state: 'hidden' });
+    await sendMessage(pageA, controlByBob);
+    await waitForMessage(pageB, controlByBob);
+    assert.equal(await receivedFromAlice.count(), 0, 'Alice’s queue must not be sent while Bob is able to send');
+
+    await logout();
+    await login(pageA, alice);
+    await aliceChat.click({ timeout: 20000 });
+    await receivedFromAlice.waitFor({ state: 'visible', timeout: 30000 });
+    await queueStatus(pageA).waitFor({ state: 'hidden', timeout: 30000 });
+    assert.equal(await receivedFromAlice.count(), 1, 'when Alice returns her queued message is delivered once');
+    assert.equal(await receivedFromAlice.evaluate(el => Boolean(el.closest('.vortex-bubble-other'))), true,
+        'the received message is attributed to Alice, not to Bob');
+    assert.equal(await draftField.inputValue(), draftText, 'Alice’s separate draft survives switching back');
 
     assert.deepEqual(pageErrors, [], 'real authenticated ChatScreen must have no uncaught browser errors');
     console.log('Authenticated ChatScreen Emulator E2E passed:', {
@@ -502,7 +547,7 @@ try {
         longMessage: 'wrapped without horizontal overflow',
         headerActions: 'mobile keyboard menu + info/gallery dialogs + desktop actions',
         messageContextMenu: 'edit/delete actions available',
-        accountSwitch: 'A -> sign out -> B; selection reset'
+        accountSwitch: 'A outbox hidden from B and unsent until A signs back in; one delivery'
     });
 
     await contextA.close();
