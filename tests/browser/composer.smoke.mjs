@@ -24,7 +24,8 @@ try {
         await delay(250);
     }
     assert.ok(ready, `composer fixture should start; Vite output: ${serverOutput}`);
-    const browserBinary = existsSync('/usr/bin/chromium') ? { executablePath: '/usr/bin/chromium' } : { channel: 'chrome' };
+    const browserPath = process.env.VORTEX_CHROMIUM_PATH;
+    const browserBinary = browserPath ? { executablePath: browserPath } : existsSync('/usr/bin/chromium') ? { executablePath: '/usr/bin/chromium' } : { channel: 'chrome' };
     browser = await chromium.launch({ ...browserBinary, headless: true, args: ['--no-sandbox'] });
     const page = await browser.newPage({ viewport: { width: 390, height: 720 } });
     const errors = [];
@@ -52,6 +53,27 @@ try {
     await editInput.press('Escape');
     assert.equal(await page.getByTestId('cancel-count').textContent(), '1', 'Escape should cancel message editing');
     assert.equal(await page.getByRole('textbox', { name: 'Текст сообщения' }).count(), 1, 'composer should return to normal mode');
+
+    await normalInput.fill('Первая строка');
+    await normalInput.press('End');
+    await normalInput.press('Shift+Enter');
+    await page.keyboard.insertText('Вторая строка');
+    assert.equal(await normalInput.inputValue(), 'Первая строка\nВторая строка');
+    assert.equal(await page.getByTestId('sent-count').textContent(), '1');
+    await normalInput.press('Enter');
+    assert.equal(await page.getByTestId('sent-count').textContent(), '2');
+    assert.equal(await page.getByTestId('last-sent').textContent(), 'Первая строка\nВторая строка');
+
+    await page.getByTestId('mobile-mode').click();
+    await normalInput.fill('Пункт 1');
+    await normalInput.press('End');
+    await normalInput.press('Enter');
+    await page.keyboard.insertText('Пункт 2');
+    assert.equal(await normalInput.inputValue(), 'Пункт 1\nПункт 2');
+    assert.equal(await page.getByTestId('sent-count').textContent(), '2', 'mobile Enter inserts a line break rather than sending');
+    await page.getByRole('button', { name: 'Отправить сообщение' }).click();
+    assert.equal(await page.getByTestId('last-sent').textContent(), 'Пункт 1\nПункт 2');
+    assert.equal(await page.getByTestId('sent-count').textContent(), '3');
 
     assert.deepEqual(errors, [], 'composer browser scenario should have no uncaught page errors');
     console.log('Message composer real-component browser test passed');

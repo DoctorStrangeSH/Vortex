@@ -220,9 +220,18 @@ try {
     const composer = pageA.getByRole('textbox', { name: 'Текст сообщения' });
     assert.equal(await composer.inputValue(), '');
     const keyboardReply = `Ответ с клавиатуры ${unique}`;
-    await pageA.keyboard.type(keyboardReply);
+    const initialComposerHeight = await composer.evaluate(el => el.clientHeight);
+    await pageA.keyboard.insertText(keyboardReply);
+    await pageA.keyboard.press('Shift+Enter');
+    await pageA.keyboard.insertText('Вторая строка');
+    assert.equal(await composer.inputValue(), keyboardReply + '\nВторая строка');
+    if (await composer.evaluate(() => CSS.supports('field-sizing', 'content'))) {
+        assert.ok(await composer.evaluate(el => el.clientHeight) > initialComposerHeight, 'composer grows with multiline input');
+    }
     await pageA.keyboard.press('Enter');
     await waitForMessage(pageB, keyboardReply);
+    const receivedMultiline = pageB.locator('.vortex-message-text').filter({ hasText: keyboardReply });
+    assert.equal(await receivedMultiline.textContent(), keyboardReply + '\nВторая строка');
     await localSearch.fill('несуществующий диалог');
     await localSearch.press('Escape');
     assert.equal(await localSearch.inputValue(), '');
@@ -381,7 +390,7 @@ try {
     await pageA.keyboard.press('Escape');
     await messageMenu.waitFor({ state: 'hidden' });
 
-    const draftText = `Черновик на потом ${unique}`;
+    const draftText = `Черновик на потом ${unique}\nЕщё одна строка`;
     const draftField = pageA.getByRole('textbox', { name: 'Текст сообщения' });
     await draftField.fill(draftText);
     await pageA.locator('.vortex-bubble-own').filter({ hasText: firstMessage }).click({ button: 'right' });

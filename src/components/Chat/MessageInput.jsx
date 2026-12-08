@@ -1,7 +1,7 @@
 import { useRef } from 'preact/hooks';
 import { Icon } from '../UI/Icon';
 
-export function MessageInput({ text, onTextChange, onSend, sending = false, onTyping, isRecording, voiceStarting = false, recordSeconds = 0, onStartVoice, onStopVoice, onCancelVoice, onFileSend, uploadingAttachments = false, editingMessage, onCancelEdit }) {
+export function MessageInput({ text, onTextChange, onSend, sending = false, onTyping, isRecording, voiceStarting = false, recordSeconds = 0, onStartVoice, onStopVoice, onCancelVoice, onFileSend, uploadingAttachments = false, editingMessage, onCancelEdit, isMobile = false }) {
     const fileInputRef = useRef(null);
 
     const handleInput = (value) => {
@@ -32,13 +32,16 @@ export function MessageInput({ text, onTextChange, onSend, sending = false, onTy
                     <button type="button" onClick={onCancelVoice} aria-label="Отменить запись" title="Отменить запись" style={s.cancelVoice}>✕</button>
                 </div>}
 
-                <input
-                    type="text"
+                <textarea
+                    rows={1}
                     value={text}
+                    enterKeyHint={isMobile ? 'enter' : 'send'}
+                    title={isMobile ? 'Enter — новая строка' : 'Enter — отправить, Shift + Enter — новая строка'}
                     onInput={(e) => handleInput(e.target.value)}
                     onKeyDown={(e) => {
                         if (e.key === 'Escape' && editingMessage) { e.preventDefault(); onCancelEdit?.(); }
-                        if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) {
+                        if (e.key === 'Enter' && !e.shiftKey && !e.altKey && !e.isComposing && e.keyCode !== 229
+                            && (!isMobile || e.ctrlKey || e.metaKey)) {
                             e.preventDefault();
                             if (!sending && text.trim()) onSend();
                         }
@@ -57,7 +60,7 @@ export function MessageInput({ text, onTextChange, onSend, sending = false, onTy
 
 const s = {
     container: { width:'100%', minWidth:0, boxSizing:'border-box', padding:'0.8rem 1rem', borderTop:'1px solid var(--border-subtle)', background:'var(--surface-glass)', backdropFilter:'blur(20px)' },
-    wrapper: { display:'flex', alignItems:'center', gap:'8px' },
+    wrapper: { display:'flex', alignItems:'flex-end', gap:'8px' },
     btn: { width:'40px', height:'40px', borderRadius:'13px', background:'transparent', border:'none', color:'var(--text-secondary)', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', fontSize:'1rem', flexShrink:0 },
     input: { flex:1, padding:'0.85rem 1rem', background:'var(--bg-tertiary)', border:'1px solid var(--border-default)', borderRadius:'15px', color:'var(--text-primary)', fontSize:'16px', outline:'none', fontFamily:'inherit', minWidth:0 },
     sendBtn: { width:'43px', height:'43px', borderRadius:'14px', background:'var(--gradient-brand)', border:'none', color:'#fff', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', fontSize:'1rem', transition:'all 0.2s', flexShrink:0 },

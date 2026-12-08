@@ -1080,7 +1080,7 @@ export function ChatWindow({ chat, user, onBack, isMobile, drafts, onDraftChange
                 {failedAttachment && <button type="button" style={s.retryBtn} onClick={retryFailedAttachments} disabled={!isOnline || uploadingAttachments}>Повторить файлы ({failedAttachment.files.length})</button>}
                 <button type="button" style={s.noticeDismiss} aria-label="Скрыть уведомление" onClick={() => { setSendNotice(''); setFailedAttachment(null); }}>×</button>
             </div>}
-            <MessageInput text={text} onTextChange={setText} onSend={handleSend} sending={sending} onTyping={handleTyping} isRecording={isRecording} voiceStarting={voiceStarting} recordSeconds={recordSeconds} onStartVoice={startVoiceRecording} onStopVoice={stopVoiceRecording} onCancelVoice={cancelVoiceRecording} onFileSend={handleFileSend} uploadingAttachments={uploadingAttachments} editingMessage={editingMessage} onCancelEdit={cancelEdit} onShowPoll={() => setShowPollCreator(true)} />
+            <MessageInput isMobile={isMobile} text={text} onTextChange={setText} onSend={handleSend} sending={sending} onTyping={handleTyping} isRecording={isRecording} voiceStarting={voiceStarting} recordSeconds={recordSeconds} onStartVoice={startVoiceRecording} onStopVoice={stopVoiceRecording} onCancelVoice={cancelVoiceRecording} onFileSend={handleFileSend} uploadingAttachments={uploadingAttachments} editingMessage={editingMessage} onCancelEdit={cancelEdit} onShowPoll={() => setShowPollCreator(true)} />
         </div>
     );
 }
