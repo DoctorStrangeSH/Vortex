@@ -190,6 +190,11 @@ try {
             // Deliberate disconnection interrupts the sender's active Firestore stream.
             if (senderNetworkPaused && message.text().includes('net::ERR_INTERNET_DISCONNECTED')) return;
             const resource = message.location().url;
+            // Chromium can log a deliberately disconnected stream just after the
+            // online event. The expected emulator transport error is not an
+            // application error; delivery and queue convergence are asserted.
+            if (resource.startsWith('http://127.0.0.1:8080/google.firestore.v1.Firestore/')
+                && message.text() === 'Failed to load resource: net::ERR_INTERNET_DISCONNECTED') return;
             // Under competing retries Firestore may reject a redundant Commit.
             // Only tolerate the transport-level conflict during the two-tab
             // drain; the test still requires both exact records after reload.
