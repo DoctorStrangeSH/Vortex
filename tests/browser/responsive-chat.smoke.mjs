@@ -25,7 +25,8 @@ try {
     }
     assert.ok(ready, `Vite fixture did not become ready: ${serverOutput || '(no output)'}`);
 
-    const browserBinary = existsSync('/usr/bin/chromium') ? { executablePath: '/usr/bin/chromium' } : { channel: 'chrome' };
+    const browserPath = process.env.VORTEX_CHROMIUM_PATH;
+    const browserBinary = browserPath ? { executablePath: browserPath } : existsSync('/usr/bin/chromium') ? { executablePath: '/usr/bin/chromium' } : { channel: 'chrome' };
     browser = await chromium.launch({ ...browserBinary, headless: true, args: ['--no-sandbox'] });
     const page = await browser.newPage({ viewport: { width: 375, height: 800 }, deviceScaleFactor: 1 });
     const errors = [];
@@ -52,7 +53,7 @@ try {
                 const box = button.getBoundingClientRect();
                 return { left: box.left, right: box.right, width: box.width };
             });
-            const composerControls = [...document.querySelectorAll('.vortex-composer-controls button, .vortex-composer-controls input')].map(element => {
+            const composerControls = [...document.querySelectorAll('.vortex-composer-controls button, .vortex-composer-controls textarea')].map(element => {
                 const box = element.getBoundingClientRect();
                 return { left: box.left, right: box.right, width: box.width };
             });
